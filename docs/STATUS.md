@@ -1,32 +1,62 @@
-# Live Assignment Status
+﻿# Live Assignment Status
 
-Updated: 2026-11-30 (execution environment time)
-Deadline: 2026-12-06 11:00 IST
+Updated: 2026-12-01
+Deadline: 2026-12-06 11:00 AM IST
 
-| Requirement | Status | Evidence / blocker |
+## Requirement Status
+
+| Requirement | Status | Evidence / limitation |
 |---|---|---|
-| Phrase input | In Progress | Implemented in `app.py`; Streamlit runtime not launch-tested because dependency installation is blocked by DNS |
-| Five-post discovery | Blocked (external data) | Five-post supplied-data path implemented; no authorised LinkedIn API/provider credentials or genuine dataset supplied |
-| Post metadata | In Progress | Schema and validation require URL, author, date and snippet; genuine source data pending |
-| Commenter extraction | In Progress | Nested commenter ingestion implemented; genuine complete comment data pending |
-| Deduplication | Verified | 7 unit tests pass; duplicate profiles merge by profile URL |
-| Traceability | Verified | Source post URLs retained for each unique commenter; integration check passed |
-| Profile enrichment | In Progress | Name, role, organisation, location and bio fields supported; no external enrichment connector |
-| AI classification | In Progress | Sentence Transformers implementation written; model runtime blocked by package/network availability |
-| Ranking | In Progress | Cosine-similarity ranking implemented; test encoder integration passed, production model not run |
-| Explanations | Verified (logic) | Similarity and evidence indicators emitted by tested ranking pipeline |
-| CSV export | Verified (core integration) | Generated and parsed 5-row CSV in integration check; UI download not browser-tested |
-| JSON export | Verified (core integration) | Generated and parsed JSON with all 5 posts in integration check |
-| End-to-end application | In Progress | Core pipeline integration passed; Streamlit UI launch blocked by missing dependency |
-| Security review | In Progress | No scraping, login automation or secrets; privacy notes included; production data governance still required |
-| Deployment/local setup | In Progress | Windows PowerShell local setup documented; app launch not verified in this offline runtime |
-| README | Verified | Setup, data access, AI method and limitations documented |
-| Technical note | Verified | Architecture, retrieval constraints, ranking and privacy documented |
-| Demo | In Progress | 7-minute demo script created; recording not produced |
-| GitHub repository | Blocked | Local Git repository can be created; no GitHub remote/account authorisation supplied |
+| Phrase input | Verified | Streamlit text input implemented. Phrase is used for semantic ranking, not live LinkedIn search. |
+| Five-post discovery | Partial | Exactly five supplied posts are validated and sorted newest-first. No live phrase-based LinkedIn discovery. |
+| Post metadata | Verified for supplied data | Post URL, author, date and snippet are required and displayed. Source authenticity is not independently verified. |
+| Commenter extraction | Partial | All commenter records present in the supplied JSON are processed. Completeness depends on the source dataset. |
+| Deduplication | Verified | Profiles are merged by profile URL. |
+| Post-to-commenter traceability | Verified | Source post URLs are retained for each commenter and included in exports. |
+| Profile enrichment | Partial | Name, role, organisation, location and bio are accepted from supplied data. No automatic external enrichment connector. |
+| AI/ML ranking | Verified in local run | Sentence Transformers embeddings and cosine similarity are implemented. Scores are similarity estimates, not probabilities. |
+| School-ecosystem indicators | Verified | Text-based evidence cues are displayed; credentials are not independently verified. |
+| Explanations | Verified | Ranking explanations include similarity estimate and detected indicators. |
+| CSV export | Verified | Browser download tested; exported CSV contained 5 commenter rows. |
+| JSON export | Verified | Browser download tested; export contained 5 posts and 5 commenters with traceability. |
+| Automated tests | Verified | 14 tests passed in the local environment. |
+| Streamlit application | Verified | App launched locally and workflow was exercised in the browser. |
+| Local setup instructions | Present | README documents Windows PowerShell setup. |
+| GitHub repository | Verified | Public repository pushed to master; commit 5c3b3dd. |
+| Technical note | Present | Architecture, data access, AI method, ranking, limitations and setup documented. |
+| Demo script | Present | 7-minute walkthrough documented. Screen recording not yet produced. |
+| Deployment | Not completed | Local setup is available; no hosted live application URL verified. |
 
-## Current external blockers
+## Confirmed Data Access Limitations
 
-1. No authorised LinkedIn API/provider credentials or genuine five-post dataset. The compliant manual/JSON ingestion path is implemented.
-2. Package installation failed because this environment could not resolve the package repository. Install `requirements.txt` on the user's Windows machine with internet access.
-3. No GitHub remote/authentication or deployment credentials supplied. Local source and setup package can be delivered without these.
+- No live LinkedIn phrase-based post search is implemented.
+- No live LinkedIn comment retrieval is implemented.
+- No authorised API/provider connector or credentials were supplied.
+- The app accepts a user-supplied JSON dataset or the clearly labelled synthetic fixture.
+- The app cannot independently verify that supplied posts are the five most recent or that commenter lists are complete.
+- User-supplied data authorisation and completeness are not independently verified.
+- The sample fixture uses fictional records and reserved example.invalid URLs. It must never be presented as genuine LinkedIn activity.
+
+## Verified Local Test Evidence
+
+- Automated test suite: 14 passed.
+- Streamlit application launched at localhost:8501.
+- Synthetic workflow processed five posts and five unique commenters.
+- CSV export downloaded and parsed successfully.
+- JSON export downloaded and parsed successfully.
+- Exported commenter records retained source post references.
+- Git working tree was clean after the initial GitHub push.
+
+## Remaining Work
+
+1. Obtain an authorised real dataset or permitted provider/API access if genuine post discovery and complete commenter extraction are to be demonstrated.
+2. Verify profile information using an authorised source if enrichment is required.
+3. Record the 5–10 minute demo using the documented demo script.
+4. Perform a final clean-environment setup and acceptance test.
+5. Provide a deployed URL only if deployment is completed and verified.
+
+## Honest Completion Statement
+
+The local MVP, supplied-data processing workflow, semantic ranking, traceable exports, tests, documentation and public GitHub repository are implemented and locally verified.
+
+The live LinkedIn discovery and comment retrieval stages are not implemented. The project must not be represented as a fully automated live LinkedIn discovery system.
