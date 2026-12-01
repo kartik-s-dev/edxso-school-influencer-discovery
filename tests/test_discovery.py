@@ -1,0 +1,133 @@
+import json
+from pathlib import Path
+import numpy as np
+import pytest
+from discovery import load_records, validate_records, analyse_and_rank
+
+DATA = Path(__file__).parents[1] / "data" / "sample_dataset.json"
+
+class TinyEncoder:
+    def encode(self, texts, normalize_embeddings=True):
+        # Deterministic stand-in for unit tests; production uses SentenceTransformer.
+        return np.array([[1., 0.]] + [[1., 0.] if "principal" in t.lower() or "trustee" in t.lower() else [0., 1.] for t in texts[1:]])
+
+def dataset():
+    return json.loads(DATA.read_text(encoding="utf-8"))
+
+def test_five_posts_and_dedup_traceability():
+    posts, people = load_records(dataset())
+    validate_records(posts, people)
+    assert len(posts) == 5
+    assert len(people) == 5
+    p1 = next(x for x in people if x["profile_url"].endswith("test-profile-01"))
+    assert len(p1["commented_on"]) == 2
+
+def test_embedding_ranking_and_explanations():
+    posts, people = load_records(dataset())
+    ranked, post_rows = analyse_and_rank("K12 B2B Sales", posts, people, encoder=TinyEncoder())
+    assert len(ranked) == 5
+    assert ranked[0]["relevance_score"] >= ranked[-1]["relevance_score"]
+    assert "Semantic similarity" in ranked[0]["explanation"]
+    assert len(post_rows) == 5
+
+def test_rejects_not_five_posts():
+    posts, people = load_records(dataset())
+    with pytest.raises(ValueError, match="exactly 5"):
+        validate_records(posts[:4], people)
+
+
+def test_commenter_dedupes_across_posts():
+    posts, people = load_records(dataset())
+    urls = [p["profile_url"] for p in people]
+    assert len(urls) == len(set(urls))
+
+
+def test_posts_are_ordered_newest_first():
+    posts, people = load_records(dataset())
+    dates = [p["date"] for p in posts]
+    assert dates == sorted(dates, reverse=True)
+
+
+def test_rejects_commenter_without_profile_link():
+    raw = dataset()
+    raw["posts"][0]["commenters"].append({"name": "Missing URL"})
+    with pytest.raises(ValueError, match="profile_url"):
+        load_records(raw)
+
+def test_rejects_duplicate_post_url():
+    raw = dataset()
+    raw["posts"].append(raw["posts"][0])
+    with pytest.raises(ValueError, match="Duplicate post_url"):
+        load_records(raw)
+
+def test_rejects_malformed_commenters_array():
+    raw = dataset()
+    raw["posts"][0]["commenters"] = "not-a-list"
+    with pytest.raises(ValueError, match="commenters must be an array"):
+        load_records(raw)
+
+
+def test_rejects_invalid_iso_date():
+    raw = dataset()
+    raw["posts"][0]["date"] = "not-a-date"
+    with pytest.raises(ValueError, match="Invalid date"):
+        load_records(raw)
+
+
+def test_rejects_invalid_post_url():
+    raw = dataset()
+    raw["posts"][0]["post_url"] = "not-a-url"
+    with pytest.raises(ValueError, match="HTTP"):
+        load_records(raw)
+
+
+def test_rejects_blank_search_phrase():
+    posts, people = load_records(dataset())
+    with pytest.raises(ValueError, match="Search phrase cannot be empty"):
+        analyse_and_rank("   ", posts, people, encoder=TinyEncoder())
+
+
+def test_empty_commenters_returns_empty_ranking():
+    posts, _ = load_records(dataset())
+    ranked, post_rows = analyse_and_rank(
+        "K12 B2B Sales",
+        posts,
+        [],
+        encoder=TinyEncoder(),
+    )
+    assert ranked == []
+    assert len(post_rows) == 5
+    assert all(row["commenter_count"] == 0 for row in post_rows)
+
+
+def test_semantic_score_is_explicitly_labelled():
+    posts, people = load_records(dataset())
+    ranked, _ = analyse_and_rank(
+        "K12 B2B Sales",
+        posts,
+        people,
+        encoder=TinyEncoder(),
+    )
+    assert all(
+        item["relevance_score"] == item["semantic_similarity_score"]
+        for item in ranked
+    )
+    assert all(
+        "not a probability" in item["explanation"]
+        for item in ranked
+    )
+
+
+def test_rejects_invalid_embedding_output():
+    class BadEncoder:
+        def encode(self, texts, normalize_embeddings=True):
+            return np.array([[1.0, 0.0]])
+
+    posts, people = load_records(dataset())
+    with pytest.raises(ValueError, match="invalid vectors"):
+        analyse_and_rank(
+            "K12 B2B Sales",
+            posts,
+            people,
+            encoder=BadEncoder(),
+        )

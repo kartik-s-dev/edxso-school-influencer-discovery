@@ -1,0 +1,355 @@
+﻿from __future__ import annotations
+
+import os
+from datetime import date, datetime, timezone
+from typing import Any
+from urllib.parse import urlsplit
+
+import numpy as np
+from sklearn.metrics.pairwise import cosine_similarity
+
+MODEL_NAME = os.getenv(
+    "EMBEDDING_MODEL",
+    "sentence-transformers/all-MiniLM-L6-v2"
+)
+
+
+def _clean(value: Any) -> str:
+    """Convert optional input values to safe, trimmed strings."""
+    if value is None:
+        return ""
+    return str(value).strip()
+
+
+def _validate_url(value: str, field: str) -> None:
+    """Require an absolute HTTP(S) URL. Reserved .invalid URLs remain valid for tests."""
+    try:
+        parsed = urlsplit(value)
+        valid = (
+            parsed.scheme in ("http", "https")
+            and bool(parsed.netloc)
+            and bool(parsed.hostname)
+        )
+    except ValueError:
+        valid = False
+
+    if not valid:
+        raise ValueError(f"{field} must be a valid absolute HTTP(S) URL")
+
+
+def _parse_date(value: str) -> datetime:
+    """Parse ISO-8601 date or datetime values into comparable UTC datetimes."""
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        try:
+            parsed_date = date.fromisoformat(value)
+            parsed = datetime.combine(parsed_date, datetime.min.time())
+        except ValueError as exc:
+            raise ValueError(
+                f"Invalid date '{value}'. Use ISO-8601 YYYY-MM-DD or datetime."
+            ) from exc
+
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+
+    return parsed.astimezone(timezone.utc)
+
+
+def load_records(raw: dict[str, Any]):
+    """Validate and normalise supplied posts and deduplicate commenters by profile URL."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("posts"), list):
+        raise ValueError("Expected an object containing a 'posts' array")
+
+    posts = []
+    by_url = {}
+    commenters: dict[str, dict[str, Any]] = {}
+
+    for index, p in enumerate(raw["posts"], start=1):
+        if not isinstance(p, dict):
+            raise ValueError(f"Post {index} must be an object")
+
+        url = _clean(p.get("post_url"))
+        if not url:
+            raise ValueError(f"Post {index} requires post_url")
+        _validate_url(url, f"Post {index} post_url")
+
+        if url in by_url:
+            raise ValueError(f"Duplicate post_url supplied: {url}")
+
+        author = _clean(p.get("author"))
+        post_date = _clean(p.get("date"))
+        snippet = _clean(p.get("snippet"))
+
+        if not author:
+            raise ValueError(f"Post {index} requires author")
+        if not post_date:
+            raise ValueError(f"Post {index} requires date")
+        if not snippet:
+            raise ValueError(f"Post {index} requires snippet")
+
+        _parse_date(post_date)
+
+        post = {
+            "post_url": url,
+            "author": author,
+            "date": post_date,
+            "snippet": snippet,
+        }
+        by_url[url] = post
+        posts.append(post)
+
+        raw_commenters = p.get("commenters", [])
+        if not isinstance(raw_commenters, list):
+            raise ValueError(
+                f"Post {index} commenters must be an array"
+            )
+
+        for commenter_index, c in enumerate(raw_commenters, start=1):
+            if not isinstance(c, dict):
+                raise ValueError(
+                    f"Post {index}, commenter {commenter_index} must be an object"
+                )
+
+            profile = _clean(c.get("profile_url"))
+            if not profile:
+                raise ValueError(
+                    "Every commenter requires profile_url; refusing to silently drop a commenter"
+                )
+            _validate_url(profile, "Commenter profile_url")
+
+            item = commenters.setdefault(
+                profile,
+                {
+                    "name": "",
+                    "profile_url": profile,
+                    "role": "",
+                    "organisation": "",
+                    "location": "",
+                    "bio": "",
+                    "commented_on": [],
+                },
+            )
+
+            # Fill missing fields from later appearances without overwriting
+            # the first non-empty supplied value.
+            for field in ("name", "role", "organisation", "location", "bio"):
+                value = _clean(c.get(field))
+                if value and not item[field]:
+                    item[field] = value
+
+            if url not in item["commented_on"]:
+                item["commented_on"].append(url)
+
+    # Sort using parsed dates, not raw lexical strings.
+    ordered_posts = sorted(
+        posts,
+        key=lambda item: _parse_date(item["date"]),
+        reverse=True,
+    )
+
+    return ordered_posts, list(commenters.values())
+
+
+def validate_records(posts, commenters):
+    """Validate the normalised assignment input."""
+    if not isinstance(posts, list):
+        raise ValueError("Posts must be a list")
+    if not isinstance(commenters, list):
+        raise ValueError("Commenters must be a list")
+
+    if len(posts) != 5:
+        raise ValueError(
+            f"Expected exactly 5 post records for the assignment workflow; received {len(posts)}"
+        )
+
+    for post in posts:
+        if not isinstance(post, dict):
+            raise ValueError("Each post must be an object")
+        for field in ("post_url", "author", "date", "snippet"):
+            if not _clean(post.get(field)):
+                raise ValueError(f"Each post requires {field}")
+        _validate_url(_clean(post["post_url"]), "post_url")
+        _parse_date(_clean(post["date"]))
+
+    for commenter in commenters:
+        if not isinstance(commenter, dict) or not _clean(
+            commenter.get("profile_url")
+        ):
+            raise ValueError("A commenter is missing profile_url")
+        _validate_url(
+            _clean(commenter["profile_url"]),
+            "Commenter profile_url",
+        )
+
+
+def _profile_text(c):
+    return " ".join(
+        [
+            _clean(c.get("name")),
+            _clean(c.get("role")),
+            _clean(c.get("organisation")),
+            _clean(c.get("location")),
+            _clean(c.get("bio")),
+        ]
+    ).strip()
+
+
+def _indicators(text):
+    groups = {
+        "School leadership": [
+            "principal",
+            "school director",
+            "school owner",
+            "trustee",
+            "head of school",
+        ],
+        "Education advisory": [
+            "education consultant",
+            "school consultant",
+            "advisor",
+            "adviser",
+        ],
+        "Education entrepreneurship": [
+            "founder",
+            "entrepreneur",
+            "co-founder",
+            "edtech",
+        ],
+        "Multi-school relationships": [
+            "school network",
+            "multiple schools",
+            "schools group",
+            "school chain",
+        ],
+    }
+
+    low = text.lower()
+    return [
+        label
+        for label, terms in groups.items()
+        if any(term in low for term in terms)
+    ]
+
+
+def analyse_and_rank(phrase, posts, commenters, encoder=None):
+    """Rank supplied commenter profiles using sentence-embedding similarity."""
+    phrase = _clean(phrase)
+    if not phrase:
+        raise ValueError("Search phrase cannot be empty")
+
+    validate_records(posts, commenters)
+
+    post_rows = [
+        {
+            **post,
+            "commenter_count": sum(
+                post["post_url"] in commenter["commented_on"]
+                for commenter in commenters
+            ),
+        }
+        for post in posts
+    ]
+
+    if not commenters:
+        return [], post_rows
+
+    if encoder is None:
+        try:
+            from sentence_transformers import SentenceTransformer
+            encoder = SentenceTransformer(MODEL_NAME)
+        except Exception as exc:
+            raise RuntimeError(
+                f"Could not load embedding model '{MODEL_NAME}': {exc}"
+            ) from exc
+
+    descriptions = [
+        phrase,
+        *[
+            _profile_text(c) or "No professional information supplied"
+            for c in commenters
+        ],
+    ]
+
+    try:
+        vectors = np.asarray(
+            encoder.encode(descriptions, normalize_embeddings=True),
+            dtype=float,
+        )
+    except Exception as exc:
+        raise RuntimeError(f"Embedding generation failed: {exc}") from exc
+
+    if (
+        vectors.ndim != 2
+        or vectors.shape[0] != len(descriptions)
+        or vectors.shape[1] == 0
+        or not np.isfinite(vectors).all()
+    ):
+        raise ValueError("Embedding model returned invalid vectors")
+
+    similarities = cosine_similarity(
+        vectors[0:1],
+        vectors[1:],
+    )[0]
+
+    ranked = []
+
+    for commenter, similarity in zip(commenters, similarities):
+        text = _profile_text(commenter)
+        indicators = _indicators(text)
+
+        # Compatibility field retained for existing UI/tests.
+        # This is a clipped cosine-similarity estimate, not a probability.
+        score = round(float(np.clip(similarity, 0, 1)) * 100, 1)
+
+        explanation = (
+            f"Semantic similarity estimate: {score}/100 "
+            f"(clipped cosine similarity; not a probability). "
+        )
+
+        if indicators:
+            explanation += (
+                "Supplied professional text indicates: "
+                + ", ".join(indicators)
+                + ". These indicators are evidence cues, not verified credentials."
+            )
+        else:
+            explanation += (
+                "No explicit school-ecosystem indicator was identified "
+                "in the supplied profile text."
+            )
+
+        ranked.append(
+            {
+                "name": commenter.get("name", ""),
+                "profile_url": commenter["profile_url"],
+                "current_role": commenter.get("role", ""),
+                "organisation": commenter.get("organisation", ""),
+                "location": commenter.get("location", ""),
+                "school_ecosystem_indicators": "; ".join(indicators),
+                "relevance_score": score,
+                "semantic_similarity_score": score,
+                "explanation": explanation,
+                "commented_on_posts": "; ".join(
+                    commenter["commented_on"]
+                ),
+            }
+        )
+
+    ranked.sort(
+        key=lambda item: item["semantic_similarity_score"],
+        reverse=True,
+    )
+
+    return ranked, post_rows
+
+
+def export_rows(ranked):
+    return [
+        {
+            key: value
+            for key, value in item.items()
+            if not key.startswith("_")
+        }
+        for item in ranked
+    ]
