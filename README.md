@@ -1,4 +1,4 @@
-# LinkedIn School Influencer Discovery Tool (EDXSO AI Intern Assignment)
+# LinkedIn School Influencer Discovery Tool
 
 A compact, local-first MVP for the six-stage workflow: phrase input, five-post dataset ingestion, commenter extraction/deduplication, embedding-based professional-context analysis, ranking/explanations, and CSV/JSON export.
 
