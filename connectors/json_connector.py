@@ -12,9 +12,9 @@ class JsonDataConnector:
     """Adapter for authorised or synthetic JSON datasets."""
 
     def __init__(self, source_label: str):
-        if not source_label.strip():
-            raise ValueError("source_label cannot be empty")
-        self.source_label = source_label
+        if not isinstance(source_label, str) or not source_label.strip():
+            raise ValueError("source_label must be a non-empty string")
+        self.source_label = source_label.strip()
 
     def load(self, payload: bytes) -> DatasetResult:
         if not isinstance(payload, bytes) or not payload:
