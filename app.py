@@ -1,18 +1,13 @@
 ﻿from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
-from discovery import (
-    load_records,
-    analyse_and_rank,
-    export_rows,
-    validate_records,
-)
+from connectors.json_connector import JsonDataConnector
+from discovery import analyse_and_rank, export_rows
 
 ROOT = Path(__file__).parent
 
@@ -58,21 +53,20 @@ if source.startswith("Upload") and upload is None:
 
 try:
     if upload is not None:
-        upload_bytes = upload.getvalue()
-        raw = json.loads(upload_bytes.decode("utf-8-sig"))
+        payload = upload.getvalue()
         source_label = (
             "USER-SUPPLIED DATA — authorisation and completeness not independently verified"
         )
-        dataset_fingerprint = hashlib.sha256(upload_bytes).hexdigest()
     else:
         fixture_path = ROOT / "data" / "sample_dataset.json"
-        fixture_bytes = fixture_path.read_bytes()
-        raw = json.loads(fixture_bytes.decode("utf-8"))
+        payload = fixture_path.read_bytes()
         source_label = "SYNTHETIC TEST DATA — not genuine LinkedIn data"
-        dataset_fingerprint = hashlib.sha256(fixture_bytes).hexdigest()
 
-    posts, commenters = load_records(raw)
-    validate_records(posts, commenters)
+    dataset = JsonDataConnector(source_label).load(payload)
+    posts = dataset.posts
+    commenters = dataset.commenters
+    source_label = dataset.source_label
+    dataset_fingerprint = dataset.dataset_fingerprint
 
 except Exception as exc:
     st.error(f"Dataset validation failed: {exc}")

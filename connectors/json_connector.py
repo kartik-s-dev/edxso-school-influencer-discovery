@@ -1,0 +1,38 @@
+﻿from __future__ import annotations
+
+import hashlib
+import json
+from typing import Any
+
+from connectors.base import DatasetResult
+from discovery import load_records, validate_records
+
+
+class JsonDataConnector:
+    """Adapter for authorised or synthetic JSON datasets."""
+
+    def __init__(self, source_label: str):
+        if not source_label.strip():
+            raise ValueError("source_label cannot be empty")
+        self.source_label = source_label
+
+    def load(self, payload: bytes) -> DatasetResult:
+        if not isinstance(payload, bytes) or not payload:
+            raise ValueError("JSON dataset must contain non-empty bytes")
+
+        try:
+            raw: dict[str, Any] = json.loads(
+                payload.decode("utf-8-sig")
+            )
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError(f"Invalid JSON dataset: {exc}") from exc
+
+        posts, commenters = load_records(raw)
+        validate_records(posts, commenters)
+
+        return DatasetResult(
+            posts=posts,
+            commenters=commenters,
+            source_label=self.source_label,
+            dataset_fingerprint=hashlib.sha256(payload).hexdigest(),
+        )
