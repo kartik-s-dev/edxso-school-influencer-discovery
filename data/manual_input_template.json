@@ -1,10 +1,89 @@
-﻿{
+{
   "dataset_type": "USER_SUPPLIED_MANUAL_DATA",
+  "collection_notes": {
+    "source": "User manually copied visible LinkedIn post/comment content and supplied post URLs",
+    "date_note": "Dates are approximate conversions from LinkedIn relative labels (2d, 4d, 5d) as of 2026-12-03; verify exact dates before final submission.",
+    "completeness": "Visible comments only. This is not confirmed to be the complete commenter list for any post.",
+    "excluded_records": [
+      "Syed Faisal: commenter details were supplied, but profile_url was not available.",
+      "Dr. Kabaly P Subramanian: commenter details were supplied, but profile_url was not available.",
+      "Nicholas Andreades and Duncan Kirkwood: visible comments were supplied, but their exact mapping to these five confirmed post URLs was not established."
+    ]
+  },
   "posts": [
-    {"post_url": "", "author": "", "date": "", "snippet": "", "commenters": []},
-    {"post_url": "", "author": "", "date": "", "snippet": "", "commenters": []},
-    {"post_url": "", "author": "", "date": "", "snippet": "", "commenters": []},
-    {"post_url": "", "author": "", "date": "", "snippet": "", "commenters": []},
-    {"post_url": "", "author": "", "date": "", "snippet": "", "commenters": []}
+    {
+      "post_url": "https://www.linkedin.com/posts/ankit-singh-yadava-378a881b5_were-hiring-zonal-head-school-partnerships-share-7533499694052990976-ZgPa/",
+      "author": "Ankit Singh Yadava",
+      "date": "2026-12-01",
+      "snippet": "We're hiring — Zonal Head, School Partnerships.",
+      "commenters": [
+        {
+          "name": "Juan Pablo Rodriguez Montoya",
+          "profile_url": "https://www.linkedin.com/in/jprodmo/",
+          "role": "Head of Marketing",
+          "organisation": "Torre.ai",
+          "bio": "Comment suggested trying Torre.ai for the hiring post; no direct school ecosystem connection established from the supplied comment."
+        }
+      ]
+    },
+    {
+      "post_url": "https://www.linkedin.com/posts/vijaylaxmirathore_bangalore-education-k12-share-7533455567672213505-MXhl/",
+      "author": "Vijay Laxmi Rathore",
+      "date": "2026-12-01",
+      "snippet": "Post about meeting 100 school principals/owners in 90 days; user-supplied screenshot showed a comment expressing interest in institutional operations and admission growth for schools.",
+      "commenters": []
+    },
+    {
+      "post_url": "https://www.linkedin.com/posts/kiranjitspannu_jspeduconsultants-schoolacquisitions-builttosuit-share-7532993709341134848-zn_t/",
+      "author": "Kiranjit Singh Pannu",
+      "date": "2026-11-29",
+      "snippet": "Which one is yours: LAND, SCHOOL or CAPITAL? Post discusses school-owner campus growth and related K-12 expansion approaches.",
+      "commenters": [
+        {
+          "name": "Abhishek Gupta",
+          "profile_url": "https://www.linkedin.com/in/abhishekgupta-hsm/",
+          "role": "Founder",
+          "organisation": "GIDE AI and High School Moms",
+          "bio": "Author, TEDx speaker and student counsellor; comment discussed helping existing school owners unlock campus potential."
+        }
+      ]
+    },
+    {
+      "post_url": "https://www.linkedin.com/posts/aanil-kumar08_schooleducation-edtech-educationmarketing-share-7531943119152549888-mFwl/",
+      "author": "Aanil Kuumar",
+      "date": "2026-11-28",
+      "snippet": "School education, EdTech and education marketing; supplied comment discussion concerned parent communication, school admissions, safety and fees.",
+      "commenters": [
+        {
+          "name": "Ashoksingh Chauhan",
+          "profile_url": "https://www.linkedin.com/in/ashokschauhan/",
+          "role": "Founder",
+          "organisation": "Sol Gravitas",
+          "bio": "Profile summary identifies market research and intelligence; supplied comment discussed Rajasthan plotted colonies and real estate, not school education."
+        },
+        {
+          "name": "Ronald Menezes",
+          "profile_url": "https://www.linkedin.com/in/ronaldmenezes/",
+          "role": "Founder",
+          "organisation": "SaffronAI & Solutionist Intelligence",
+          "bio": "Profile summary states 25 years delivering technology across 20+ countries; comment discussed school admissions, parent communication, campus visits, fees and safety."
+        }
+      ]
+    },
+    {
+      "post_url": "https://www.linkedin.com/posts/kiranjitspannu_jspeduconsultants-k12education-schooltransformation-share-7532644790858002432-mRby/",
+      "author": "Kiranjit Singh Pannu",
+      "date": "2026-11-29",
+      "snippet": "Question to school promoters, trustees, principals and education investors about transformation challenges: admissions and occupancy, financial sustainability, leadership and teacher quality, AI and technology integration, and expansion/infrastructure.",
+      "commenters": [
+        {
+          "name": "Abhishek Gupta",
+          "profile_url": "https://www.linkedin.com/in/abhishekgupta-hsm/",
+          "role": "Founder",
+          "organisation": "GIDE AI and High School Moms",
+          "bio": "Comment discussed AI helping teachers understand learning gaps and support students while preserving human connection."
+        }
+      ]
+    }
   ]
 }
