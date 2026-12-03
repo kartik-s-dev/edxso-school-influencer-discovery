@@ -1,28 +1,22 @@
-# Input JSON schema (practical)
+﻿# Input JSON schema
 
-Supply exactly five post objects in a top-level `posts` array. Each post requires `post_url`, `author`, `date`, `snippet`, and may contain a `commenters` array. Each commenter requires `profile_url`; `name`, `role`, `organisation`, `location`, and `bio` are optional. A commenter appearing on multiple posts is deduplicated by `profile_url`, and every source post URL is retained in `commented_on_posts`.
+The input JSON contains exactly five post objects in the posts array.
 
-```json
-{
-  "posts": [
-    {
-      "post_url": "https://www.linkedin.com/posts/...",
-      "author": "Author name",
-      "date": "2026-11-28",
-      "snippet": "Short post text",
-      "commenters": [
-        {
-          "name": "Person name",
-          "profile_url": "https://www.linkedin.com/in/...",
-          "role": "School Director",
-          "organisation": "Example School Group",
-          "location": "Delhi, India",
-          "bio": "Professional summary, if lawfully available"
-        }
-      ]
-    }
-  ]
-}
-```
+## Top-level fields
+- dataset_type: Optional source label, e.g. USER_SUPPLIED_MANUAL_DATA.
+- collection_notes: Optional metadata containing source, date_note, completeness and excluded_records.
+- posts: Required array of exactly five post objects.
 
-Only submit information obtained through an authorised API/provider, a user export, or manual supply permitted by LinkedIn and applicable law. Do not fill unknown fields with guesses. The bundled `sample_dataset.json` is synthetic test data using reserved `example.invalid` URLs and is not a real-world dataset.
+## Post fields
+Required: post_url, author, date, snippet.
+Optional: commenters.
+
+## Commenter fields
+Required: profile_url.
+Optional: name, role, organisation, location, bio.
+
+Commenters are deduplicated by profile_url. Source post URLs are retained and exported as commented_on_posts.
+
+## Data integrity
+Do not guess missing fields. Use only authorised or permitted data.
+The sample_dataset.json fixture is synthetic and uses reserved example.invalid URLs. It is not genuine LinkedIn data.

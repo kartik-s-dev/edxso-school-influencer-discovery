@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import numpy as np
 import pytest
-from discovery import load_records, validate_records, analyse_and_rank
+from discovery import load_records, validate_records, analyse_and_rank, _indicators
 
 DATA = Path(__file__).parents[1] / "data" / "sample_dataset.json"
 
@@ -181,3 +181,27 @@ def test_loads_application_export_json_with_commenter_traceability():
             url in {post["post_url"] for post in loaded_posts}
             for url in person["commented_on"]
         )
+
+
+def test_generic_founder_does_not_trigger_education_indicator():
+    assert "Education entrepreneurship" not in _indicators(
+        "Founder at Sol Gravitas; market research and intelligence"
+    )
+
+
+def test_generic_advisor_does_not_trigger_education_advisory():
+    assert "Education advisory" not in _indicators(
+        "Business advisor and strategic partnerships"
+    )
+
+
+def test_explicit_school_leadership_is_detected():
+    assert "School leadership" in _indicators(
+        "School principal and trustee"
+    )
+
+
+def test_edtech_context_is_detected():
+    assert "Education entrepreneurship" in _indicators(
+        "Founder of an EdTech company"
+    )

@@ -14,3 +14,7 @@ htmlcov/
 
 # Local backup files
 *.bak
+
+# Local backup and verification artifacts
+*.backup-*
+verified-discovery-export.json

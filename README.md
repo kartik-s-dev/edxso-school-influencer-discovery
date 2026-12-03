@@ -4,13 +4,13 @@ A compact, local-first MVP for the six-stage workflow: phrase input, five-post d
 
 ## Data access — important
 
-This project **does not scrape LinkedIn** and does not automate login, bypass CAPTCHA, evade rate limits, or circumvent access controls. LinkedIn does not provide the public phrase-based post-search/comment-retrieval API described in the assignment. The MVP therefore accepts an authorised JSON dataset supplied by a user or compliant provider. The included five-post fixture is explicitly synthetic; its `example.invalid` URLs are non-working placeholders, not fabricated real profiles. A genuine five-post run requires an authorised source dataset.
+This project **does not scrape LinkedIn** and does not automate login, bypass CAPTCHA, evade rate limits, or circumvent access controls. LinkedIn does not provide the public phrase-based post-search/comment-retrieval API described in the assignment. The MVP therefore accepts an authorised JSON dataset supplied by a user or compliant provider. The included five-post fixture is explicitly synthetic; its `example.invalid` URLs are non-working placeholders, not fabricated real profiles. The current manually supplied dataset contains five posts and four unique commenter profiles with profile URLs. Three unresolved records are documented separately and excluded from AI ranking. A genuine five-post run requires an authorised source dataset.
 
 ## Quick start (Windows PowerShell)
 
 ```powershell
 cd path\to\edxso-school-influencer-discovery
-py -3.11 -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
@@ -47,4 +47,4 @@ Store only fields needed for the outreach purpose. Establish lawful basis, conse
 - No LinkedIn provider/API credentials were supplied; genuine live post discovery and complete live commenter extraction are therefore not enabled.
 - The app validates five supplied posts but cannot independently establish that they are the five most recent or that the supplied commenter lists are complete.
 - The sample fixture is not evidence of real LinkedIn data or live-source accuracy.
-- The embedding model must be downloaded once or made available locally.
+- The embedding model must be downloaded once or made available locally. The tested environment uses Python 3.13.5.

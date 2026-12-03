@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import json
 from pathlib import Path
@@ -67,6 +67,8 @@ try:
     commenters = dataset.commenters
     source_label = dataset.source_label
     dataset_fingerprint = dataset.dataset_fingerprint
+    raw_dataset = json.loads(payload.decode("utf-8-sig"))
+    collection_notes = raw_dataset.get("collection_notes", {})
 
 except Exception as exc:
     st.error(f"Dataset validation failed: {exc}")
@@ -76,8 +78,19 @@ except Exception as exc:
 
 st.caption(
     f"Dataset status: **{source_label}** · "
-    f"{len(posts)} posts · {len(commenters)} unique commenters"
+    f"{len(posts)} posts · {len(commenters)} commenters with profile URLs"
 )
+
+if collection_notes.get("date_note"):
+    st.warning(f"Date accuracy: {collection_notes['date_note']}")
+
+if collection_notes.get("completeness"):
+    st.info(f"Comment completeness: {collection_notes['completeness']}")
+
+if collection_notes.get("excluded_records"):
+    with st.expander("Unresolved records - not included in AI ranking"):
+        for index, record in enumerate(collection_notes["excluded_records"], start=1):
+            st.text(f"{index}. {record}")
 
 current_result_key = (
     phrase.strip(),
@@ -125,7 +138,9 @@ if "result" in st.session_state:
     st.caption(f"Phrase: {used_phrase} · Source: {label}")
 
     st.dataframe(
-        pd.DataFrame(post_rows),
+        pd.DataFrame(post_rows).rename(
+            columns={"commenter_count": "identified_profile_count"}
+        ),
         width="stretch",
         hide_index=True,
     )
@@ -153,6 +168,7 @@ if "result" in st.session_state:
                 "source": label,
                 "posts": post_rows,
                 "commenters": display,
+                "collection_notes": collection_notes,
             },
             indent=2,
             ensure_ascii=False,

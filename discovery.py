@@ -230,35 +230,26 @@ def _profile_text(c):
 
 
 def _indicators(text):
+    low = text.lower()
+
     groups = {
         "School leadership": [
-            "principal",
-            "school director",
-            "school owner",
-            "trustee",
-            "head of school",
+            "principal", "school director", "school owner",
+            "trustee", "head of school",
         ],
         "Education advisory": [
-            "education consultant",
-            "school consultant",
-            "advisor",
-            "adviser",
+            "education consultant", "school consultant",
         ],
         "Education entrepreneurship": [
-            "founder",
-            "entrepreneur",
-            "co-founder",
-            "edtech",
+            "edtech", "education entrepreneur", "education startup",
+            "school startup", "education technology",
         ],
         "Multi-school relationships": [
-            "school network",
-            "multiple schools",
-            "schools group",
-            "school chain",
+            "school network", "multiple schools",
+            "schools group", "school chain",
         ],
     }
 
-    low = text.lower()
     return [
         label
         for label, terms in groups.items()

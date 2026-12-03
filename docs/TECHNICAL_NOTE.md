@@ -125,3 +125,17 @@ No persistent application database is included in this MVP.
 See the root README for Windows PowerShell setup instructions.
 
 The current development environment uses Python 3.13.5. The embedding model is downloaded on first inference unless it is already cached locally.
+
+## 10. Current user-supplied dataset and integrity notes
+
+The current manually supplied dataset contains five LinkedIn post records and four unique commenter profiles with profile URLs.
+
+Three unresolved records are documented separately and excluded from structured profile ranking because profile URLs were missing or the exact source-post mapping could not be established. They must not be treated as verified commenter profiles.
+
+The supplied post dates are approximate conversions from LinkedIn relative date labels observed on 2026-12-03. They are not independently verified exact publication dates.
+
+The collected comments represent visible information supplied for this MVP. The completeness of the comment lists has not been established. Therefore, the four ranked profiles must not be described as all commenters on the five posts.
+
+The input `collection_notes` metadata records the source, date qualification, completeness statement and excluded records. JSON export preserves this metadata for review and traceability.
+
+The current dataset is user-supplied manual data. It is not the result of automated LinkedIn discovery or scraping. The application does not independently verify the authenticity or authorisation of supplied records.
