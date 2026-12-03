@@ -57,13 +57,65 @@ def _parse_date(value: str) -> datetime:
 
 
 def load_records(raw: dict[str, Any]):
-    """Validate and normalise supplied posts and deduplicate commenters by profile URL."""
+    """Normalise nested-input and exported-result JSON formats."""
     if not isinstance(raw, dict) or not isinstance(raw.get("posts"), list):
         raise ValueError("Expected an object containing a 'posts' array")
 
     posts = []
     by_url = {}
     commenters: dict[str, dict[str, Any]] = {}
+
+    def add_commenter(c, post_urls):
+        if not isinstance(c, dict):
+            raise ValueError("Each commenter must be an object")
+
+        profile = _clean(c.get("profile_url"))
+        if not profile:
+            raise ValueError("Every commenter requires profile_url")
+        _validate_url(profile, "Commenter profile_url")
+
+        if not isinstance(post_urls, list) or not post_urls:
+            raise ValueError(
+                f"Commenter {profile} must be linked to at least one supplied post"
+            )
+
+        for linked_url in post_urls:
+            if linked_url not in by_url:
+                raise ValueError(
+                    f"Commenter {profile} references an unknown post: {linked_url}"
+                )
+
+        item = commenters.setdefault(
+            profile,
+            {
+                "name": "",
+                "profile_url": profile,
+                "role": "",
+                "organisation": "",
+                "location": "",
+                "bio": "",
+                "commented_on": [],
+            },
+        )
+
+        field_map = {
+            "name": ("name",),
+            "role": ("role", "current_role"),
+            "organisation": ("organisation",),
+            "location": ("location",),
+            "bio": ("bio", "school_ecosystem_indicators"),
+        }
+
+        for target, candidates in field_map.items():
+            for candidate in candidates:
+                value = _clean(c.get(candidate))
+                if value and not item[target]:
+                    item[target] = value
+                    break
+
+        for linked_url in post_urls:
+            if linked_url not in item["commented_on"]:
+                item["commented_on"].append(linked_url)
 
     for index, p in enumerate(raw["posts"], start=1):
         if not isinstance(p, dict):
@@ -81,12 +133,10 @@ def load_records(raw: dict[str, Any]):
         post_date = _clean(p.get("date"))
         snippet = _clean(p.get("snippet"))
 
-        if not author:
-            raise ValueError(f"Post {index} requires author")
-        if not post_date:
-            raise ValueError(f"Post {index} requires date")
-        if not snippet:
-            raise ValueError(f"Post {index} requires snippet")
+        if not author or not post_date or not snippet:
+            raise ValueError(
+                f"Post {index} requires author, date and snippet"
+            )
 
         _parse_date(post_date)
 
@@ -101,47 +151,32 @@ def load_records(raw: dict[str, Any]):
 
         raw_commenters = p.get("commenters", [])
         if not isinstance(raw_commenters, list):
-            raise ValueError(
-                f"Post {index} commenters must be an array"
-            )
+            raise ValueError(f"Post {index} commenters must be an array")
 
         for commenter_index, c in enumerate(raw_commenters, start=1):
-            if not isinstance(c, dict):
-                raise ValueError(
-                    f"Post {index}, commenter {commenter_index} must be an object"
-                )
+            add_commenter(c, [url])
 
-            profile = _clean(c.get("profile_url"))
-            if not profile:
-                raise ValueError(
-                    "Every commenter requires profile_url; refusing to silently drop a commenter"
-                )
-            _validate_url(profile, "Commenter profile_url")
+    # Also support the application's exported JSON format.
+    exported_commenters = raw.get("commenters", [])
+    if not isinstance(exported_commenters, list):
+        raise ValueError("Top-level commenters must be an array")
 
-            item = commenters.setdefault(
-                profile,
-                {
-                    "name": "",
-                    "profile_url": profile,
-                    "role": "",
-                    "organisation": "",
-                    "location": "",
-                    "bio": "",
-                    "commented_on": [],
-                },
-            )
+    for c in exported_commenters:
+        if not isinstance(c, dict):
+            raise ValueError("Each top-level commenter must be an object")
 
-            # Fill missing fields from later appearances without overwriting
-            # the first non-empty supplied value.
-            for field in ("name", "role", "organisation", "location", "bio"):
-                value = _clean(c.get(field))
-                if value and not item[field]:
-                    item[field] = value
+        raw_links = c.get("commented_on_posts", [])
+        if isinstance(raw_links, str):
+            linked_urls = [
+                link.strip() for link in raw_links.split(";") if link.strip()
+            ]
+        elif isinstance(raw_links, list):
+            linked_urls = [_clean(link) for link in raw_links if _clean(link)]
+        else:
+            raise ValueError("commented_on_posts must be a string or array")
 
-            if url not in item["commented_on"]:
-                item["commented_on"].append(url)
+        add_commenter(c, linked_urls)
 
-    # Sort using parsed dates, not raw lexical strings.
     ordered_posts = sorted(
         posts,
         key=lambda item: _parse_date(item["date"]),
@@ -149,7 +184,6 @@ def load_records(raw: dict[str, Any]):
     )
 
     return ordered_posts, list(commenters.values())
-
 
 def validate_records(posts, commenters):
     """Validate the normalised assignment input."""

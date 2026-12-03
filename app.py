@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from connectors.json_connector import JsonDataConnector
-from discovery import analyse_and_rank, export_rows
+from services.discovery_service import run_discovery
 
 ROOT = Path(__file__).parent
 
@@ -79,7 +79,6 @@ st.caption(
     f"{len(posts)} posts · {len(commenters)} unique commenters"
 )
 
-# Results belong only to the exact phrase, source and dataset used.
 current_result_key = (
     phrase.strip(),
     source,
@@ -97,17 +96,18 @@ if st.button(
 ):
     with st.spinner("Encoding professional context and ranking commenters…"):
         try:
-            ranked, post_rows = analyse_and_rank(
-                phrase.strip(),
-                posts,
-                commenters,
+            result = run_discovery(
+                payload=payload,
+                source_label=source_label,
+                phrase=phrase.strip(),
             )
 
             st.session_state["result"] = (
-                ranked,
-                post_rows,
+                result.ranked_commenters,
+                result.post_rows,
+                result.export_data,
                 phrase.strip(),
-                source_label,
+                result.source_label,
             )
             st.session_state["result_key"] = current_result_key
 
@@ -119,7 +119,7 @@ if st.button(
             )
 
 if "result" in st.session_state:
-    ranked, post_rows, used_phrase, label = st.session_state["result"]
+    ranked, post_rows, display, used_phrase, label = st.session_state["result"]
 
     st.subheader("1 · Supplied posts")
     st.caption(f"Phrase: {used_phrase} · Source: {label}")
@@ -133,8 +133,6 @@ if "result" in st.session_state:
     st.subheader("2 · Ranked commenters")
 
     if ranked:
-        display = export_rows(ranked)
-
         st.dataframe(
             pd.DataFrame(display),
             width="stretch",

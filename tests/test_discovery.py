@@ -131,3 +131,53 @@ def test_rejects_invalid_embedding_output():
             people,
             encoder=BadEncoder(),
         )
+
+def test_loads_application_export_json_with_commenter_traceability():
+    raw = dataset()
+    posts, original_commenters = load_records(raw)
+
+    exported = {
+        "phrase": "K12 B2B Sales",
+        "source": "SYNTHETIC TEST DATA",
+        "posts": [
+            {
+                **post,
+                "commenter_count": sum(
+                    post["post_url"] in person["commented_on"]
+                    for person in original_commenters
+                ),
+            }
+            for post in posts
+        ],
+        "commenters": [
+            {
+                "name": person["name"],
+                "profile_url": person["profile_url"],
+                "current_role": person["role"],
+                "organisation": person["organisation"],
+                "location": person["location"],
+                "school_ecosystem_indicators": person["bio"],
+                "commented_on_posts": "; ".join(person["commented_on"]),
+                "relevance_score": 10,
+                "explanation": "Synthetic test explanation",
+            }
+            for person in original_commenters
+        ],
+    }
+
+    loaded_posts, loaded_commenters = load_records(exported)
+    validate_records(loaded_posts, loaded_commenters)
+
+    assert len(loaded_posts) == 5
+    assert len(loaded_commenters) == 5
+    assert len({
+        person["profile_url"] for person in loaded_commenters
+    }) == 5
+
+    for person in loaded_commenters:
+        assert person["role"]
+        assert person["commented_on"]
+        assert all(
+            url in {post["post_url"] for post in loaded_posts}
+            for url in person["commented_on"]
+        )
