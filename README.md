@@ -1,10 +1,14 @@
 # LinkedIn School Influencer Discovery Tool
 
-A compact, local-first MVP for the six-stage workflow: phrase input, five-post dataset ingestion, commenter extraction/deduplication, embedding-based professional-context analysis, ranking/explanations, and CSV/JSON export.
+A compact, local-first MVP for the supplied-data stages of the six-stage workflow: phrase input, five-post dataset ingestion, commenter deduplication, embedding-based professional-context analysis, ranking/explanations, and CSV/JSON export.
+
+## Final-round data requirement — important
+
+The final-round instruction asks for real LinkedIn data. This repository does **not** implement live LinkedIn post discovery or live comment retrieval. The app analyses supplied JSON only. The synthetic fixture is for software testing and must not be presented as real data. Do not claim the current MVP satisfies the real-data collection requirement.
 
 ## Data access — important
 
-This project **does not scrape LinkedIn** and does not automate login, bypass CAPTCHA, evade rate limits, or circumvent access controls. LinkedIn does not provide the public phrase-based post-search/comment-retrieval API described in the assignment. The MVP therefore accepts an authorised JSON dataset supplied by a user or compliant provider. The included five-post fixture is explicitly synthetic; its `example.invalid` URLs are non-working placeholders, not fabricated real profiles. The current manually supplied dataset contains five posts and four unique commenter profiles with profile URLs. Three unresolved records are documented separately and excluded from AI ranking. A genuine five-post run requires an authorised source dataset.
+This project **does not scrape LinkedIn** and does not automate login, bypass CAPTCHA, evade rate limits, or circumvent access controls. LinkedIn does not provide the public phrase-based post-search/comment-retrieval API described in the assignment. The MVP therefore accepts JSON uploaded by a user. Uploading a file does not independently establish that its source, authenticity, permissions or completeness are verified. The included five-post fixture is explicitly synthetic; its `example.invalid` URLs are non-working placeholders, not fabricated real profiles. The current manually supplied dataset contains five posts and four unique commenter profiles with profile URLs. Three unresolved records are documented separately and excluded from AI ranking. A genuine five-post run requires an authorised source dataset.
 
 ## Quick start (Windows PowerShell)
 
@@ -22,7 +26,7 @@ Open the local URL printed by Streamlit (normally `http://localhost:8501`). Firs
 
 ## Use real authorised records
 
-Choose **Upload authorised JSON dataset** and upload a file matching [`docs/DATA_SCHEMA.md`](docs/DATA_SCHEMA.md). Exactly five post records are required. Profile URLs are deduplicated; source post URLs are retained per commenter. Missing role, organisation, location or bio fields remain blank.
+Choose **Upload JSON dataset** and upload a file matching [`docs/DATA_SCHEMA.md`](docs/DATA_SCHEMA.md). Exactly five post records are required. Profile URLs are deduplicated; source post URLs are retained per commenter. Missing role, organisation, location or bio fields remain blank.
 
 ## AI ranking
 
