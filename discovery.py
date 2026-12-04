@@ -288,61 +288,72 @@ def analyse_and_rank(phrase, posts, commenters, encoder=None):
                 f"Could not load embedding model '{MODEL_NAME}': {exc}"
             ) from exc
 
-    descriptions = [
-        phrase,
-        *[
-            _profile_text(c) or "No professional information supplied"
-            for c in commenters
-        ],
+    profile_texts = [_profile_text(c) for c in commenters]
+    scored_indices = [
+        index for index, profile_text in enumerate(profile_texts)
+        if profile_text
     ]
 
-    try:
-        vectors = np.asarray(
-            encoder.encode(descriptions, normalize_embeddings=True),
-            dtype=float,
-        )
-    except Exception as exc:
-        raise RuntimeError(f"Embedding generation failed: {exc}") from exc
+    similarities_by_index = {}
+    if scored_indices:
+        descriptions = [
+            phrase,
+            *[profile_texts[index] for index in scored_indices],
+        ]
+        try:
+            vectors = np.asarray(
+                encoder.encode(descriptions, normalize_embeddings=True),
+                dtype=float,
+            )
+        except Exception as exc:
+            raise RuntimeError(f"Embedding generation failed: {exc}") from exc
 
-    if (
-        vectors.ndim != 2
-        or vectors.shape[0] != len(descriptions)
-        or vectors.shape[1] == 0
-        or not np.isfinite(vectors).all()
-    ):
-        raise ValueError("Embedding model returned invalid vectors")
+        if (
+            vectors.ndim != 2
+            or vectors.shape[0] != len(descriptions)
+            or vectors.shape[1] == 0
+            or not np.isfinite(vectors).all()
+        ):
+            raise ValueError("Embedding model returned invalid vectors")
 
-    similarities = cosine_similarity(
-        vectors[0:1],
-        vectors[1:],
-    )[0]
+        similarities = cosine_similarity(vectors[0:1], vectors[1:])[0]
+        similarities_by_index = {
+            index: float(similarity)
+            for index, similarity in zip(scored_indices, similarities)
+        }
 
     ranked = []
 
-    for commenter, similarity in zip(commenters, similarities):
-        text = _profile_text(commenter)
+    for index, commenter in enumerate(commenters):
+        text = profile_texts[index]
         indicators = _indicators(text)
+        similarity = similarities_by_index.get(index)
 
-        # Compatibility field retained for existing UI/tests.
-        # This is a clipped cosine-similarity estimate, not a probability.
-        score = round(float(np.clip(similarity, 0, 1)) * 100, 1)
-
-        explanation = (
-            f"Semantic similarity estimate: {score}/100 "
-            f"(clipped cosine similarity; not a probability). "
-        )
-
-        if indicators:
-            explanation += (
-                "Supplied professional text indicates: "
-                + ", ".join(indicators)
-                + ". These indicators are evidence cues, not verified credentials."
+        if similarity is None:
+            score = None
+            explanation = (
+                "Insufficient professional information was supplied to "
+                "estimate semantic relevance. This profile is retained for "
+                "traceability and placed after profiles with scorable evidence."
             )
         else:
-            explanation += (
-                "No explicit school-ecosystem indicator was identified "
-                "in the supplied profile text."
+            # This is a clipped cosine-similarity estimate, not a probability.
+            score = round(float(np.clip(similarity, 0, 1)) * 100, 1)
+            explanation = (
+                f"Semantic similarity estimate: {score}/100 "
+                f"(clipped cosine similarity; not a probability). "
             )
+            if indicators:
+                explanation += (
+                    "Supplied professional text indicates: "
+                    + ", ".join(indicators)
+                    + ". These indicators are evidence cues, not verified credentials."
+                )
+            else:
+                explanation += (
+                    "No explicit school-ecosystem indicator was identified "
+                    "in the supplied profile text."
+                )
 
         ranked.append(
             {
@@ -355,15 +366,15 @@ def analyse_and_rank(phrase, posts, commenters, encoder=None):
                 "relevance_score": score,
                 "semantic_similarity_score": score,
                 "explanation": explanation,
-                "commented_on_posts": "; ".join(
-                    commenter["commented_on"]
-                ),
+                "commented_on_posts": "; ".join(commenter["commented_on"]),
             }
         )
 
     ranked.sort(
-        key=lambda item: item["semantic_similarity_score"],
-        reverse=True,
+        key=lambda item: (
+            item["semantic_similarity_score"] is None,
+            -(item["semantic_similarity_score"] or 0),
+        )
     )
 
     return ranked, post_rows
