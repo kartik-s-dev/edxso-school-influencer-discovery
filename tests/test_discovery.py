@@ -205,3 +205,13 @@ def test_edtech_context_is_detected():
     assert "Education entrepreneurship" in _indicators(
         "Founder of an EdTech company"
     )
+
+
+def test_synthetic_fixture_includes_explicit_collection_notes():
+    raw = dataset()
+    notes = raw.get("collection_notes", {})
+    assert notes["source"].startswith("SYNTHETIC TEST DATA")
+    assert "fictional" in notes["date_note"].lower()
+    assert "synthetic" in notes["completeness"].lower()
+    assert notes["excluded_records"] == []
+
