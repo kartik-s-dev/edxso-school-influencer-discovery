@@ -13,6 +13,7 @@ class DiscoveryResult:
     dataset_fingerprint: str
     posts: list[dict[str, Any]]
     commenters: list[dict[str, Any]]
+    unranked_commenters: list[dict[str, Any]]
     ranked_commenters: list[dict[str, Any]]
     post_rows: list[dict[str, Any]]
     export_data: list[dict[str, Any]]
@@ -43,6 +44,7 @@ def run_discovery(
         dataset_fingerprint=dataset.dataset_fingerprint,
         posts=dataset.posts,
         commenters=dataset.commenters,
+        unranked_commenters=dataset.unranked_commenters,
         ranked_commenters=ranked,
         post_rows=post_rows,
         export_data=export_rows(ranked),
