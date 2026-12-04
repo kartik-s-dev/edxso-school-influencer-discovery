@@ -32,12 +32,13 @@ class JsonDataConnector:
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ValueError(f"Invalid JSON dataset: {exc}") from exc
 
-        posts, commenters = load_records(raw)
+        posts, commenters, unranked = load_records(raw, include_unranked=True)
         validate_records(posts, commenters)
 
         return DatasetResult(
             posts=posts,
             commenters=commenters,
+            unranked_commenters=unranked,
             source_label=self.source_label,
             dataset_fingerprint=hashlib.sha256(payload).hexdigest(),
         )
