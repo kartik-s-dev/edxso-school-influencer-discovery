@@ -143,7 +143,8 @@ with st.sidebar:
     st.markdown("**DATA SOURCE**")
     source = st.radio(
         "Choose dataset",
-        ["Included synthetic test dataset", "Upload authorised JSON dataset"],
+        ["Upload JSON dataset", "Synthetic test dataset (development only)"],
+        index=0,
         label_visibility="collapsed",
     )
     upload = (
@@ -153,7 +154,13 @@ with st.sidebar:
     )
     st.divider()
     st.caption("EDXSO assignment MVP · Responsible data access")
-    st.caption("No LinkedIn scraping or login automation.")
+    st.caption("No live LinkedIn search, scraping or login automation.")
+
+st.warning(
+    "FINAL-ROUND DATA REQUIREMENT: This app currently analyses supplied JSON; it does not discover LinkedIn posts or retrieve comments live. "
+    "Use only data collected through a method you are authorised to use. Uploaded data is not independently verified. "
+    "The synthetic fixture is for software testing only and must not be presented as real LinkedIn data."
+)
 
 st.markdown(
     """
@@ -190,7 +197,7 @@ with right:
     run_clicked = st.button("✦  Run AI ranking", type="primary", use_container_width=True, disabled=not phrase.strip())
 
 if source.startswith("Upload") and upload is None:
-    st.info("Upload an authorised JSON dataset using the schema in docs/DATA_SCHEMA.md.")
+    st.info("Upload a JSON dataset collected through a method you are authorised to use, following docs/DATA_SCHEMA.md. The app cannot independently verify the source or completeness.")
     st.session_state.pop("result", None)
     st.session_state.pop("result_key", None)
     st.stop()
@@ -198,10 +205,10 @@ if source.startswith("Upload") and upload is None:
 try:
     if upload is not None:
         payload = upload.getvalue()
-        source_label = "USER-SUPPLIED DATA — authorisation and completeness not independently verified"
+        source_label = "USER-UPLOADED JSON — source, authenticity, authorisation and completeness not independently verified"
     else:
         payload = (ROOT / "data" / "sample_dataset.json").read_bytes()
-        source_label = "SYNTHETIC TEST DATA — not genuine LinkedIn data"
+        source_label = "SYNTHETIC TEST DATA — development fixture only; not genuine LinkedIn data"
 
     dataset = JsonDataConnector(source_label).load(payload)
     posts = dataset.posts
@@ -217,7 +224,7 @@ except Exception as exc:
     st.stop()
 
 is_synthetic = "SYNTHETIC" in source_label.upper()
-status_text = "Synthetic fixture · fictional records" if is_synthetic else "User-supplied dataset · verify permissions"
+status_text = "DEVELOPMENT ONLY · synthetic fictional records" if is_synthetic else "Uploaded dataset · source and permissions not independently verified"
 st.markdown(
     f'<div class="note">ⓘ <b>{status_text}</b> &nbsp;·&nbsp; {len(posts)} supplied posts &nbsp;·&nbsp; {len(commenters)} commenters with profile URLs. This workspace does not perform live LinkedIn search.</div>',
     unsafe_allow_html=True,
@@ -270,7 +277,7 @@ if "result" in st.session_state:
     ]
     avg_score = sum(scored_values) / len(scored_values) if scored_values else None
 
-    st.markdown('<div class="section-eyebrow">LIVE ANALYSIS RESULTS</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-eyebrow">SUPPLIED-DATA ANALYSIS RESULTS</div>', unsafe_allow_html=True)
     st.subheader("Your discovery snapshot")
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Supplied posts", len(post_rows), help="Posts loaded from the selected dataset.")
@@ -341,8 +348,8 @@ else:
 with st.expander("Data access, responsible use & limitations"):
     st.markdown("""
 - No LinkedIn login automation, scraping, CAPTCHA bypass or access-control circumvention is performed.
-- The MVP processes authorised JSON records supplied by the user or a compliant data provider.
-- Five supplied posts are validated for the assignment workflow; completeness of comments depends on the source dataset.
+- The application processes uploaded JSON; it does not independently verify the source, authenticity, authorisation or completeness of those records.
+- Five supplied posts are validated for the workflow; completeness of comments depends on the uploaded source dataset.
 - This application does not independently discover the five most recent LinkedIn posts.
 - The embedding model analyses supplied professional-context text. It does not verify identity, employment or school relationships.
 - For production phrase-based discovery and comment retrieval, obtain permitted official API access or a licensed provider contract, then implement its documented API.
