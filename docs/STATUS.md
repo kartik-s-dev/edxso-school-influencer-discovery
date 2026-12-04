@@ -4,7 +4,7 @@ Updated: 2026-12-04 (final package review)
 
 ## Latest verified evidence
 
-- Latest code verification (2026-12-04) was run on source revision 4350d0344da099db281e5a114ff22ecaf23c9c8a: 38 tests passed in 2.58 seconds; pip check reported no broken requirements; git diff --check returned no errors. The subsequent documentation-only commit is 3854a45; local master and origin/master were confirmed aligned at that commit with a clean working tree. The exact Streamlit Cloud deployed commit identity remains unverified.
+- Latest local verification (2026-12-04) was run on source revision 46b9347: 38 tests passed in 2.27 seconds; pip check reported no broken requirements; local master is aligned with origin/master and the working tree was clean. The exact Streamlit Cloud deployed commit identity remains unverified.
 - `pip check` reported no broken requirements.
 - `git diff --check` returned no errors.
 - `git status --short` was blank after the pull, indicating a clean working tree.
@@ -12,10 +12,10 @@ Updated: 2026-12-04 (final package review)
 - Deployed synthetic-fixture JSON was downloaded and parsed as UTF-8: phrase K12 B2B Sales, 5 posts, 5 commenters. All five commenters had profile URLs and traceability URLs matching the supplied post URLs.
 - PowerShell initially displayed the em dash incorrectly; after setting the console to UTF-8, the source label displayed correctly. No application-code encoding change was required.
 
-- Earlier acceptance run (historical): 38 tests passed in 11.02 seconds in `.venv-acceptance`. The latest historical acceptance run was 38 passed in 4.04 seconds on commit b1ffd26. A fresh local run on commit 4350d034 passed 38 tests in 2.58 seconds.
-- Deployed interactive app: user confirmed all five browser checks passed — page loads, synthetic dataset selection works, ranking runs for `K12 B2B Sales`, five posts/five synthetic commenters render, and both CSV and JSON downloads work.
+- Earlier acceptance run (historical): 38 tests passed in 11.02 seconds in `.venv-acceptance`. The latest historical acceptance run was 38 passed in 4.04 seconds on commit b1ffd26. A fresh local run on commit 46b9347 passed 38 tests in 2.27 seconds.
+- Deployed interactive app: user confirmed all five browser checks passed â€” page loads, synthetic dataset selection works, ranking runs for `K12 B2B Sales`, five posts/five synthetic commenters render, and both CSV and JSON downloads work.
 - The live app URL and both `/_stcore/health` and `/_stcore/host-config` returned HTTP 200 in a PowerShell request. However, both `/_stcore` paths returned HTML rather than a health/config payload, so those endpoint checks are inconclusive and are not counted as health-endpoint verification.
-- Earlier repository-alignment check (historical): local and GitHub master were reported at `aa5ae43f00ebf97bf94996ec1ad93b8ee1133da0`. The current local commit is 4350d034. Remote alignment and the exact Streamlit Cloud deployed commit have not yet been re-verified.
+- Earlier repository-alignment check (historical): local and GitHub master were reported at `aa5ae43f00ebf97bf94996ec1ad93b8ee1133da0`. The current local and remote master commit is 46b9347. The exact Streamlit Cloud deployed commit remains unverified.
 
 ## Requirement status
 
@@ -33,7 +33,7 @@ Updated: 2026-12-04 (final package review)
 | Explanations | Verified | Similarity estimates and indicators are explained; profiles without professional-context evidence receive no numeric score. |
 | CSV export | Verified in live app | Downloaded file parsed and structurally checked as above. |
 | JSON export | Verified in live app | Downloaded file parsed and structurally checked as above. |
-| Automated tests | Verified | 38 passed in 2.58 seconds on local commit 4350d034. |
+| Automated tests | Verified | 38 passed in 2.27 seconds on local commit 46b9347. |
 | Upload validation | Verified in code/tests | JSON upload is capped at 10 MB. |
 | CSV formula safety | Verified in code/tests | Formula-like untrusted text is neutralised. |
 | Local setup instructions | Present | README documents Windows PowerShell setup. |
@@ -71,7 +71,7 @@ Sources reviewed:
 - Woodpecker collection overview: https://developers.woodpecker.co/docs/linkedin/overview/
 - Bright Data LinkedIn collection: https://brightdata.com/solutions/data-collection/linkedin
 
-## Remaining work — correct execution order
+## Remaining work â€” correct execution order
 
 1. **Live data integration feasibility:** assessed above. No compliant end-to-end provider is currently approved; keep this blocked unless written provider evidence and user-authorised credentials become available. Do not claim live discovery is implemented.
 2. **Live LinkedIn phrase-based post discovery:** not implemented; blocked on an approved data source/provider.
@@ -79,7 +79,7 @@ Sources reviewed:
 4. **Clean-environment installation and tests:** complete for the current pulled commit; rerun only if source code changes.
 5. **Interactive deployment smoke test:** user-confirmed all five key app functions work. Exact Streamlit Cloud commit identity remains unverified; HTTP 200 and matching local/GitHub HEAD alone do not prove the deployed revision.
 6. **Submission package audit:** documentation files are present and internally disclose the live-data limitation. Final consistency/content audit and repository metadata check remain.
-7. Record the 5–10 minute demo **last**, after the remaining package checks. The recording must clearly identify synthetic/manual data and must not imply live LinkedIn retrieval.
+7. Record the 5â€“10 minute demo **last**, after the remaining package checks. The recording must clearly identify synthetic/manual data and must not imply live LinkedIn retrieval.
 
 ## Honest completion statement
 
