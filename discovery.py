@@ -58,24 +58,30 @@ def _parse_date(value: str) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
-def load_records(raw: dict[str, Any]):
+def load_records(raw: dict[str, Any], include_unranked: bool = False):
     if not isinstance(raw, dict) or not isinstance(raw.get("posts"), list):
         raise ValueError("Expected an object containing a 'posts' array")
-    posts, by_url, commenters = [], {}, {}
+    posts, by_url, commenters, unranked = [], {}, {}, []
 
     def add_commenter(c, post_urls):
         if not isinstance(c, dict):
             raise ValueError("Each commenter must be an object")
         profile = _clean(c.get("profile_url"))
-        if not profile:
-            # Warn in the UI from raw JSON, then exclude the un-linkable record.
-            return
-        _validate_url(profile, "Commenter profile_url")
         if not isinstance(post_urls, list) or not post_urls:
-            raise ValueError(f"Commenter {profile} must be linked to at least one supplied post")
+            raise ValueError("Each commenter must be linked to at least one supplied post")
         for linked_url in post_urls:
             if linked_url not in by_url:
-                raise ValueError(f"Commenter {profile} references an unknown post: {linked_url}")
+                raise ValueError(f"Commenter references an unknown post: {linked_url}")
+        if not profile:
+            unranked.append({
+                "name": _clean(c.get("name")), "profile_url": "",
+                "headline": _clean(c.get("headline")), "role": _clean(c.get("role") or c.get("current_role")),
+                "organisation": _clean(c.get("organisation")), "location": _clean(c.get("location")),
+                "bio": _clean(c.get("bio")), "comment_text": _clean(c.get("comment_text") or c.get("comment")),
+                "commented_on": list(post_urls),
+            })
+            return
+        _validate_url(profile, "Commenter profile_url")
         item = commenters.setdefault(profile, {
             "name": "", "profile_url": profile, "headline": "", "role": "", "organisation": "",
             "location": "", "bio": "", "comment_text": "", "commented_on": [],
@@ -131,7 +137,9 @@ def load_records(raw: dict[str, Any]):
         else:
             raise ValueError("commented_on_posts must be a string or array")
         add_commenter(c, links)
-    return sorted(posts, key=lambda x: _parse_date(x["date"]), reverse=True), list(commenters.values())
+    ordered_posts = sorted(posts, key=lambda x: _parse_date(x["date"]), reverse=True)
+    result = (ordered_posts, list(commenters.values()), unranked)
+    return result if include_unranked else result[:2]
 
 
 def validate_records(posts, commenters):
