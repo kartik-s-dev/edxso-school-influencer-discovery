@@ -145,8 +145,6 @@ with st.sidebar:
         "Choose dataset",
         ["Upload JSON dataset", "Synthetic test dataset (development only)"],
         index=0,
-        index=0,
-        index=0,
         label_visibility="collapsed",
     )
     upload = (
