@@ -30,12 +30,31 @@ Commenter: `profile_url` is optional; optional fields include `name`, `headline`
 Model: `sentence-transformers/all-MiniLM-L6-v2`. Each supplied profile context (headline/name, role, organisation, location, bio and comment text) is embedded and compared against eight target personas: consultant, former principal, director, owner, trustee, edu-entrepreneur, multi-school professional and school decision-maker connection. The best persona similarity is used. Comment text is separately compared with the search phrase where supplied; otherwise profile context is the documented fallback. Activity is the number of supplied posts commented on, normalised by the dataset maximum.
 
 ```python
-raw_score = (
-    clip((best_persona_similarity - 0.10) / 0.50, 0, 1) * 90
-    + min(10, 10 * activity_norm) if best_persona_similarity >= 0.22
+similarity_score = clip(
+    (best_persona_similarity - 0.10) / (0.60 - 0.10),
+    0,
+    1,
+) * 100
+
+activity_bonus = (
+    min(10, 10 * activity_norm)
+    if best_persona_similarity > 0.22
+    else 0
 )
-final_score = raw_score  # for fewer than 30 profiles
+raw_score = min(100, similarity_score + activity_bonus)
+
+final_score = minmax(raw_scores) if profile_count >= 30 else raw_score
 ```
+
+For fewer than 30 rankable profiles, scores use this fixed, dataset-independent similarity scale; they are not min-max normalised. At 30 or more profiles, min-max scaling is enabled. A matched persona receives a 0.1 display floor after min-max scaling so a genuine match is never shown as 0.0. The activity bonus is capped at 10 points and is applied only when similarity is strictly above the 0.22 match threshold.
+
+Persona threshold: best persona similarity below 0.22 means persona `none`, confidence `low`, with the explanation: “Low match: no clear education link found in headline or comment.”
+
+Confidence: `high` requires both strong similarity (at least 0.48) and an education cue in the headline or comment; `medium` means exactly one condition is present; `low` means neither is present (and all below-threshold matches are low).
+
+Vendor guardrail: BPO, EdTech, vendor/service-provider and marketing context is not evidence of school ownership or governance. Such profiles are labelled `multi-school professional` only when supplied text contains a school/education link; otherwise they are `none`. They are not labelled principal, director, owner or trustee.
+
+Displayed scores and persona labels are heuristic estimates, not probabilities or verified credentials.```
 
 Equal raw scores map to 0.0 for every profile. Displayed scores are relative estimates, not probabilities. They depend on the supplied dataset. Persona confidence bands are heuristic similarity bands, not calibrated probabilities or verified credentials.
 
@@ -45,7 +64,7 @@ CSV contains one row per commenter/post pair with columns: `post_url, post_autho
 
 ## Architecture
 
-- `app.py`: Streamlit UI, warnings, ranked table, profile detail, post list, exports.
+- `app.py`: Streamlit UI, bundled user-supplied manual dataset selector, warnings, ranked table, profile detail, post list, exports.
 - `connectors/json_connector.py`: JSON parsing and validation.
 - `discovery.py`: deduplication, persona embeddings, scoring and explanations.
 - `services/discovery_service.py`: orchestration.
@@ -55,7 +74,7 @@ CSV contains one row per commenter/post pair with columns: `post_url, post_autho
 ## Limitations
 
 1. Analyses supplied data only; does not search LinkedIn or discover posts.
-2. Comment completeness is not verified; collection_note is shown as information when supplied. Empty posts without a collection_note are warned about; blank-profile commenters are retained but unranked and never deduplicated.
+2. Comment completeness is not verified; collection_note is shown as information when supplied. The bundled manual dataset records the two supplied visible Post 2 commenters. Blank-profile commenters are retained in the unranked table and exports, and are never deduplicated.
 3. Scores and persona classifications are estimates, not probabilities or proof of credentials, role or decision-making authority.
 4. Compliant production retrieval requires an official LinkedIn API where the intended use is permitted, or a licensed data provider with documented rights, coverage, pagination, retention and export permissions. No login automation, scraping, CAPTCHA bypass, rate-limit evasion or access-control circumvention.
 
