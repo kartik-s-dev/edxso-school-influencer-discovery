@@ -282,7 +282,8 @@ def analyse_and_rank(phrase, posts, commenters, encoder=None):
         education_evidence = any(cue in headline_comment for cue in education_cues)
         school_link_evidence = any(cue in all_evidence for cue in school_link_cues)
         vendor_context = any(cue in all_evidence for cue in vendor_cues)
-        similarity_above_threshold = best_sim > low_match_threshold
+        # Vendor/service-provider similarity is not a target-persona match for confidence.
+        similarity_above_threshold = best_sim > low_match_threshold and not vendor_context
         role_or_organisation_present = bool(parsed_role or parsed_organisation)
         confidence_evidence_count = sum((similarity_above_threshold, education_evidence, role_or_organisation_present))
         confidence = "high" if confidence_evidence_count == 3 else "medium" if confidence_evidence_count in (1, 2) else "low"
