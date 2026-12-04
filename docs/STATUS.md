@@ -1,93 +1,65 @@
-# Live Assignment Status
+# Assignment Status and Final Audit
 
-Updated: 2026-12-04 (feature-branch verification; category fix included)
+Updated: 2026-12-04
 
-## Latest verified evidence
+## Current repository state
 
-- Latest user-reported local verification after pulling commit c5473fd: 39 tests passed in 3.64 seconds; `pip check` reported no broken requirements. `py_compile` was included in the requested command sequence, but no separate output was supplied, so syntax-check success is not independently recorded here. The local working tree state and deployed commit identity have not been rechecked for this feature branch.
-- `pip check` reported no broken requirements on the current pulled feature branch.
-- `git diff --check` and working-tree cleanliness have not yet been reverified on this feature branch.
-- Deployed synthetic-fixture CSV was downloaded and parsed with PowerShell: 5 rows and 10 columns. All five rows contained an explanation and post traceability.
-- Deployed synthetic-fixture JSON was downloaded and parsed as UTF-8: phrase K12 B2B Sales, 5 posts, 5 commenters. All five commenters had profile URLs and traceability URLs matching the supplied post URLs.
-- PowerShell initially displayed the em dash incorrectly; after setting the console to UTF-8, the source label displayed correctly. No application-code encoding change was required.
+- Repository: https://github.com/kartik-s-dev/edxso-school-influencer-discovery
+- Working branch: `final-round-real-data-guardrails`
+- Audited revision before this status update: `5393af16903109235ad7b922bb0194c9f83bd48f`
+- The latest user-reported local verification on this branch: 39 tests passed; `pip check` reported no broken requirements; Python compilation completed without reported errors; `git diff --check` produced no errors; `git status --short` was empty.
+- The user has now confirmed that both CSV and JSON download controls work with the manually uploaded dataset.
+- The user has confirmed the results dashboard loads with five supplied posts, four unique profile URLs, one school-indicator profile and an average semantic score of 10.3/100. Ashoksingh Chauhan is correctly grouped as Other / unclassified under the conservative indicator-only grouping rule.
+- A GitHub Actions push-run lookup for revision 5393af1 returned no workflow runs. Do not report a passing hosted CI run.
+- Exact Streamlit Cloud deployed revision has not been independently established.
 
-- Earlier acceptance runs (historical): 38 tests passed on earlier revisions. The current feature-branch run after commit c5473fd is 39 passed in 3.64 seconds.
-- Deployed interactive app: user confirmed all five browser checks passed â€” page loads, synthetic dataset selection works, ranking runs for `K12 B2B Sales`, five posts/five synthetic commenters render, and both CSV and JSON downloads work.
-- The live app URL and both `/_stcore/health` and `/_stcore/host-config` returned HTTP 200 in a PowerShell request. However, both `/_stcore` paths returned HTML rather than a health/config payload, so those endpoint checks are inconclusive and are not counted as health-endpoint verification.
-- Earlier repository-alignment check (historical): local and GitHub master were reported at `aa5ae43f00ebf97bf94996ec1ad93b8ee1133da0`. The current local and remote master commit is 46b9347. The exact Streamlit Cloud deployed commit remains unverified.
+## Requirement audit
 
-## Latest feature-branch code change
-
-Commit `c5473fd` adds conservative profile grouping: dashboard categories are assigned only from explicit school-ecosystem indicator labels, not generic words such as `Founder`. A regression test covers generic-founder exclusion and explicit indicator categories. User-reported test run: 39 passed in 3.64 seconds. This verifies the automated suite, not the accuracy of the underlying text indicators on real-world profiles.
-
-## Requirement status
-
-| Requirement | Status | Evidence / limitation |
+| Assignment requirement | Status | Evidence / remaining gap |
 |---|---|---|
-| Phrase input | Verified | Phrase is used for semantic ranking of supplied records, not live LinkedIn search. |
-| Five-post discovery | Partial | Exactly five supplied posts are validated and displayed. Live phrase-based LinkedIn discovery is not implemented. |
-| Post metadata | Verified for supplied data | Post URL, author, date and snippet are required and displayed. Source authenticity is not independently verified. |
-| Commenter extraction | Partial | Commenters with valid profile URLs are processed. Completeness depends on the supplied dataset. |
-| Deduplication | Verified | Profiles are merged by profile URL. |
-| Post-to-commenter traceability | Verified | Source post URLs are retained and included in exports. |
-| Profile enrichment | Partial | Supplied profile fields are accepted. No automatic external enrichment connector. |
-| AI/ML ranking | Verified | Sentence Transformers embeddings and cosine similarity are implemented. Scores are similarity estimates, not probabilities. |
-| School-ecosystem indicators | Verified | Text-based evidence cues are displayed; credentials are not independently verified. |
-| Explanations | Verified | Similarity estimates and indicators are explained; profiles without professional-context evidence receive no numeric score. |
-| CSV export | Verified in live app | Downloaded file parsed and structurally checked as above. |
-| JSON export | Verified in live app | Downloaded file parsed and structurally checked as above. |
-| Automated tests | Verified | 38 passed in 2.27 seconds on local commit 46b9347. |
-| Upload validation | Verified in code/tests | JSON upload is capped at 10 MB. |
-| CSV formula safety | Verified in code/tests | Formula-like untrusted text is neutralised. |
-| Local setup instructions | Present | README documents Windows PowerShell setup. |
-| GitHub repository | Present | https://github.com/kartik-s-dev/edxso-school-influencer-discovery |
-| Technical note | Present | Architecture, data access, AI method, ranking, limitations, privacy and setup documented. |
-| Demo script | Present | Seven-minute walkthrough documented; screen recording not confirmed. |
-| Deployment | User-verified functional | User confirmed page load, dataset selection, ranking, five-post/five-commenter display and CSV/JSON downloads. Exact deployed commit is still not independently verified. |
+| Search phrase input | Implemented for supplied-data analysis | Phrase is used for semantic ranking; it does not trigger LinkedIn search. |
+| Discover five recent LinkedIn posts | Not implemented | Five supplied post records are validated and displayed. No live phrase-based discovery. |
+| Post URL, author, date and snippet | Implemented for supplied records | Supplied values are shown; authenticity and recency are not independently verified. |
+| Retrieve all commenters | Not implemented live / partial supplied data | Commenter records must be present in uploaded JSON. Completeness is unknown. |
+| Deduplicate commenters | Implemented | Deduplication uses profile URL. |
+| Preserve post-to-commenter traceability | Implemented | Source post URLs are retained in analysis and exports. |
+| Profile context and school indicators | Implemented on supplied text | Indicators are heuristic evidence cues, not credential verification. |
+| AI relevance ranking | Implemented | Sentence Transformers embeddings and cosine similarity. Scores are not probabilities or validated lead-quality predictions. |
+| CSV export | User-confirmed working | User confirmed download succeeds; content parsing of this latest manual-data export was not repeated in this audit. |
+| JSON export | User-confirmed working | User confirmed download succeeds; content parsing of this latest manual-data export was not repeated in this audit. |
+| Automated tests | User-reported passing | 39 passed on the pulled feature branch. No hosted Actions run was found for revision 5393af1. |
+| Upload validation and CSV formula safety | Implemented and covered by tests | JSON upload size cap and spreadsheet-formula neutralisation are documented in code/tests. |
+| README, schema, technical note and demo script | Present | These documents explicitly disclose that live LinkedIn discovery/comment extraction is not implemented. |
+| Demo recording | Not yet confirmed | Record only after final demo-data and screen-flow review. |
 
-## Data limitations
+## Dataset integrity
 
-- The deployed demo uses five fictional posts and five fictional commenter profiles with reserved example.invalid URLs and fictional dates.
-- A separate manually supplied dataset contains five post records, four unique commenter profiles with profile URLs, and three unresolved records. Its dates are approximate and its commenter coverage is not confirmed complete.
-- No live LinkedIn phrase-based post search or live comment retrieval is implemented.
-- No authorised API/provider connector or credentials were supplied.
-- The app cannot establish that supplied posts are the five most recent or that commenter lists are complete.
-- User-supplied data authorisation and completeness are not independently verified.
+- The bundled fixture is synthetic development data. Its reserved `.invalid` URLs are placeholders and must never be presented as real LinkedIn data.
+- The separate user-supplied manual dataset contains five post records and four unique commenter profiles with profile URLs. It also documents unresolved/excluded records. It is not verified as complete commenter coverage.
+- The dashboard correctly labels the uploaded source as unverified and warns that completeness is not independently established.
+- Approximate dates, profile descriptions and comments supplied manually are not independently authenticated by this application.
 
-## Provider feasibility decision (2026-12-04)
+## Real-data requirement: blocking gap
 
-A current documentation review does not identify a provider that can be safely integrated into this assignment's complete end-to-end workflow on the evidence available.
+The HR final-round instruction explicitly requires working with real LinkedIn data. The current application does not perform live LinkedIn post discovery or live comment retrieval. It therefore does **not** satisfy that requirement yet.
 
-- **LinkedIn official Marketing API:** LinkedIn's current restricted-use guidance says member data and activity must not be used for sales/marketing prospect identification or lead creation, and member data cannot be exported from the application. That conflicts with this assignment's commenter discovery, ranking and CSV/JSON prospect export purpose. Do not build this workflow on the assumption that a personal developer account or ordinary API access permits it.
-- **Nexscope:** Its keyword-search endpoint finds public posts through Google indexing, so results are best-effort rather than complete LinkedIn-native search. Its documented post endpoint exposes only the public comment preview and has no comment pagination. It therefore cannot satisfy the requirement to retrieve all commenters.
-- **Woodpecker:** Its documented collection endpoint accepts already-known post URLs and collects commenter profile URLs/comment text asynchronously. However, its documentation says the resulting lists are available in the Woodpecker app and are not exposed as a separate public API resource. Phrase-based post discovery is not documented, and complete-comment coverage is not guaranteed in the reviewed docs. It is not currently a usable end-to-end API connector for this app.
-- **Bright Data:** Its LinkedIn collection marketing advertises proxy rotation and CAPTCHA/anti-bot bypass. This project will not implement a workflow that relies on bypassing platform anti-bot or access controls.
+No authorised provider/API credentials or written permission for a complete end-to-end source have been supplied. Do not add login automation, session-cookie reuse, CAPTCHA bypass, proxy rotation to evade controls, rate-limit circumvention, or access-control bypasses. Do not describe a manually uploaded dataset as scraped.
 
-**Decision:** No provider integration is approved at this stage. This is a documented feasibility/permission blocker, not a coding task that can responsibly be completed by guessing or bypassing controls. Continue the working authorised-JSON/manual-input workflow. Reconsider a provider only after written evidence confirms lawful collection, permitted use/export for this purpose, all-commenter pagination/completeness, post discovery, API result access, traceability, retention/deletion terms, pricing and rate limits.
+Before a real-data connector can be responsibly implemented, obtain written confirmation of:
+1. the approved data source and account/permission model;
+2. permission to collect and use the relevant post and commenter data for this assignment;
+3. phrase-based post discovery and the required recency filter;
+4. commenter pagination and a defensible completeness signal;
+5. profile URL and post-to-commenter traceability fields;
+6. permitted storage, CSV/JSON export, retention and deletion;
+7. API access method, credentials, rate limits, pricing and terms.
 
-Sources reviewed:
-- LinkedIn restricted uses: https://learn.microsoft.com/en-us/linkedin/marketing/restricted-use-cases
-- LinkedIn Marketing API terms: https://www.linkedin.com/legal/l/marketing-api-terms
-- Nexscope post search: https://www.nexscope.ai/api-docs/social-linkedin-search-posts
-- Nexscope post/comments: https://www.nexscope.ai/api-docs/social-linkedin-post
-- Woodpecker collection API: https://developers.woodpecker.co/docs/linkedin/collecting-profiles/post-collect-profiles/
-- Woodpecker collection overview: https://developers.woodpecker.co/docs/linkedin/overview/
-- Bright Data LinkedIn collection: https://brightdata.com/solutions/data-collection/linkedin
+The earlier provider feasibility review is recorded in `docs/TECHNICAL_NOTE.md`. No provider was approved on the available evidence. This is a permission/source blocker, not a missing code change that should be guessed around.
 
-## Remaining work â€” correct execution order
+## Final audit decision
 
-1. **Live data integration feasibility:** assessed above. No compliant end-to-end provider is currently approved; keep this blocked unless written provider evidence and user-authorised credentials become available. Do not claim live discovery is implemented.
-2. **Live LinkedIn phrase-based post discovery:** not implemented; blocked on an approved data source/provider.
-3. **Live commenter retrieval and all-commenter coverage:** not implemented; blocked on an approved source that documents complete retrieval and API access.
-4. **Clean-environment installation and tests:** complete for the current pulled commit; rerun only if source code changes.
-5. **Interactive deployment smoke test:** user-confirmed all five key app functions work. Exact Streamlit Cloud commit identity remains unverified; HTTP 200 and matching local/GitHub HEAD alone do not prove the deployed revision.
-6. **Submission package audit:** documentation files are present and internally disclose the live-data limitation. Final consistency/content audit and repository metadata check remain.
-7. Record the 5â€“10 minute demo **last**, after the remaining package checks. The recording must clearly identify synthetic/manual data and must not imply live LinkedIn retrieval.
+**Supplied-data MVP: functional, with user-confirmed dashboard and download checks and 39 passing automated tests.**
 
-## Honest completion statement
+**Full final-round assignment: not yet complete**, because the required real LinkedIn source workflow is not implemented or verified, and no genuine complete five-post/commenter dataset has been established.
 
-The Streamlit MVP, supplied-data processing workflow, embedding-based ranking, traceable CSV/JSON exports, provenance disclosures, upload-size validation, CSV formula sanitisation, automated tests and core documentation are implemented. The deployed demonstration uses synthetic test data. Live LinkedIn phrase-based discovery and live comment retrieval are not implemented. The provider review found no currently verified end-to-end integration that can be responsibly enabled for this prospecting/export use case. The project must not be represented as a fully automated live LinkedIn discovery system.
-
-## Third-party provider assessment
-
-See the Provider feasibility decision above and TECHNICAL_NOTE.md, section 11. No provider is currently approved or integrated.
+The next valid action is to obtain HR's written clarification/approved source and then implement only against that documented permission. Until then, prepare a truthful demo that clearly labels the uploaded dataset as unverified and does not claim live scraping.
