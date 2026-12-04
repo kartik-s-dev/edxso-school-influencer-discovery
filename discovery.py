@@ -68,7 +68,8 @@ def load_records(raw: dict[str, Any]):
             raise ValueError("Each commenter must be an object")
         profile = _clean(c.get("profile_url"))
         if not profile:
-            raise ValueError(f"Commenter profile URL missing for {_clean(c.get('name')) or 'unnamed commenter'}")
+            # Warn in the UI from raw JSON, then exclude the un-linkable record.
+            return
         _validate_url(profile, "Commenter profile_url")
         if not isinstance(post_urls, list) or not post_urls:
             raise ValueError(f"Commenter {profile} must be linked to at least one supplied post")
@@ -222,12 +223,13 @@ def analyse_and_rank(phrase, posts, commenters, encoder=None):
         best_idx = int(np.argmax(persona_matrix[:, i]))
         best_sim = float(np.clip(persona_matrix[best_idx, i], 0, 1))
         comment_text = _clean(c.get("comment_text"))
-        # Phrase relevance uses actual supplied comment when available; otherwise profile context.
-        context = comment_text or profile_texts[i]
-        if context:
-            # Compare phrase to the same profile vector if no separately supplied comment exists.
-            context_vec = vectors[1+len(persona_names)+i]
-            phrase_relevance = float(np.clip(cosine_similarity(vectors[0:1], context_vec.reshape(1, -1))[0, 0], 0, 1))
+        if comment_text:
+            comment_vector = np.asarray(encoder.encode([phrase, comment_text], normalize_embeddings=True), dtype=float)
+            if comment_vector.ndim != 2 or comment_vector.shape[0] != 2 or not np.isfinite(comment_vector).all():
+                raise ValueError("Embedding model returned invalid comment vectors")
+            phrase_relevance = float(np.clip(cosine_similarity(comment_vector[0:1], comment_vector[1:2])[0, 0], 0, 1))
+        elif profile_texts[i]:
+            phrase_relevance = float(np.clip(phrase_matrix[i], 0, 1))
         else:
             phrase_relevance = 0.0
         raw = 0.70 * best_sim + 0.20 * phrase_relevance + 0.10 * activity_norm[i]
