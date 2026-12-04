@@ -5,7 +5,6 @@
     "date_note": "Dates are approximate conversions from LinkedIn relative labels (2d, 4d, 5d) as of 2026-12-03; verify exact dates before final submission.",
     "completeness": "Visible comments only. This is not confirmed to be the complete commenter list for any post.",
     "excluded_records": [
-      "Syed Faisal: commenter details were supplied, but profile_url was not available.",
       "Dr. Kabaly P Subramanian: commenter details were supplied, but profile_url was not available.",
       "Nicholas Andreades and Duncan Kirkwood: visible comments were supplied, but their exact mapping to these five confirmed post URLs was not established."
     ]
@@ -31,7 +30,21 @@
       "author": "Vijay Laxmi Rathore",
       "date": "2026-12-01",
       "snippet": "Post about meeting 100 school principals/owners in 90 days; user-supplied screenshot showed a comment expressing interest in institutional operations and admission growth for schools.",
-      "commenters": []
+      "commenters": [
+        {
+          "name": "Syed Faisal",
+          "profile_url": "https://lnkd.in/p/gE9a9Ta4",
+          "headline": "Managing Director ! BPO Operations & Strategic Partnerships | Scaling ...",
+          "comment_text": "Interesting initiative, Vijay Laxmi Rathore We work in the Institutional Operations & Admission Growth space for schools—"
+        },
+        {
+          "name": "Neelansh Behoray",
+          "profile_url": "https://lnkd.in/p/gjqPXUaB",
+          "headline": "Strategic Business Leader | EdTech & Education | Strategic Partnerships | ...",
+          "comment_text": "Great Initiative"
+        }
+      ],
+      "collection_note": "Post 2 had 2 visible comments at time of manual collection."
     },
     {
       "post_url": "https://www.linkedin.com/posts/kiranjitspannu_jspeduconsultants-schoolacquisitions-builttosuit-share-7532993709341134848-zn_t/",
