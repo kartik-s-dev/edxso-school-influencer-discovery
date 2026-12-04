@@ -7,6 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from connectors.json_connector import JsonDataConnector
+from discovery import _profile_category
 from services.discovery_service import run_discovery
 from services.export_service import sanitise_csv_dataframe
 
@@ -161,20 +162,19 @@ else:
     with left:
         st.markdown("<div class='panel-title'>◉　NETWORK MAP</div><div class='muted'>Select a profile node to inspect its evidence and source links.</div>", unsafe_allow_html=True)
         st.markdown(f"<div class='node' style='text-align:center;border-color:#4c5bd0'><b>◎　{used_phrase}</b><br><small>Search intent · {len(post_rows)} supplied posts</small></div>", unsafe_allow_html=True)
-        categories = {
-            "School leadership": ["principal","director","owner","trustee","head of school"],
-            "Education advisory": ["consultant","advisor","advisory"],
-            "Education entrepreneurship": ["founder","entrepreneur","edtech","education"],
-            "Other / unclassified": []
-        }
-        assigned = set()
-        for category, terms in categories.items():
-            matches = []
-            for row in display:
-                text = " ".join(str(row.get(k,"")) for k in ("current_role","organisation","school_ecosystem_indicators","explanation")).lower()
-                if (any(t in text for t in terms) if terms else True) and row["profile_url"] not in assigned:
-                    matches.append(row)
-                    assigned.add(row["profile_url"])
+        category_order = [
+            "School leadership",
+            "Education advisory",
+            "Education entrepreneurship",
+            "Multi-school relationships",
+            "Other / unclassified",
+        ]
+        grouped = {category: [] for category in category_order}
+        for row in display:
+            category = _profile_category(row.get("school_ecosystem_indicators", ""))
+            grouped[category].append(row)
+        for category in category_order:
+            matches = grouped[category]
             if not matches:
                 continue
             st.markdown(f"<div class='muted' style='margin:12px 0 4px'>{category.upper()}　·　{len(matches)} PROFILE(S)</div>", unsafe_allow_html=True)
