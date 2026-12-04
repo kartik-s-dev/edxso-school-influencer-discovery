@@ -281,3 +281,85 @@ def test_missing_profile_url_is_excluded_from_rankable_people():
     raw["posts"][0]["commenters"].append({"name": "No profile URL", "comment_text": "School partnerships"})
     _, people = load_records(raw)
     assert all(x["name"] != "No profile URL" for x in people)
+
+
+
+class MarkerEncoder:
+    """Deterministic cosine fixture: marker tokens control profile similarity."""
+    def encode(self, texts, normalize_embeddings=True):
+        vectors = []
+        for text in texts:
+            lowered = text.lower()
+            if "weak-marker" in lowered:
+                vector = [0.0, 1.0]
+            elif "mid-marker" in lowered:
+                vector = [0.3, float((1.0 - 0.3**2) ** 0.5)]
+            else:
+                vector = [1.0, 0.0]
+            vectors.append(vector)
+        return np.asarray(vectors, dtype=float)
+
+
+def _single_post():
+    return [{"post_url":"https://example.com/post-1","author":"Supplied author","date":"2026-12-01","snippet":"Supplied post text"}]
+
+
+def test_small_dataset_uses_fixed_similarity_scale_and_never_zero_for_match():
+    posts = _single_post()
+    people = [{"name":"Test profile","profile_url":"https://example.com/profile-1","headline":"School professional mid-marker","role":"Education specialist","organisation":"Supplied organisation","comment_text":"","commented_on":[posts[0]["post_url"]]}]
+    ranked, _ = analyse_and_rank("K12 B2B Sales", posts, people, encoder=MarkerEncoder())
+    assert ranked[0]["persona_similarity"] == 0.3
+    assert ranked[0]["relevance_score"] == 50.0
+    assert ranked[0]["relevance_score"] > 0.0
+
+
+def test_below_threshold_is_none_low_with_exact_explanation_and_no_activity_bonus():
+    posts = _single_post()
+    people = [{"name":"Weak match","profile_url":"https://example.com/profile-weak","headline":"Designer weak-marker","role":"Designer","organisation":"Studio","comment_text":"","commented_on":[posts[0]["post_url"]]}]
+    ranked, _ = analyse_and_rank("K12 B2B Sales", posts, people, encoder=MarkerEncoder())
+    assert ranked[0]["persona"] == "none"
+    assert ranked[0]["persona_confidence"] == "low"
+    assert ranked[0]["explanation"] == "Low match: no clear education link found in headline or comment."
+    assert ranked[0]["relevance_score"] == 0.0
+
+
+def test_confidence_requires_similarity_and_headline_or_comment_education_cue():
+    posts = _single_post()
+    people = [
+        {"name":"Both","profile_url":"https://example.com/both","headline":"School leader","role":"Role","organisation":"Org","commented_on":[posts[0]["post_url"]]},
+        {"name":"Similarity only","profile_url":"https://example.com/sim","headline":"Commercial leader","role":"Role","organisation":"Org","commented_on":[posts[0]["post_url"]]},
+        {"name":"Education cue only","profile_url":"https://example.com/edu","headline":"School specialist mid-marker","role":"Role","organisation":"Org","commented_on":[posts[0]["post_url"]]},
+    ]
+    ranked, _ = analyse_and_rank("K12 B2B Sales", posts, people, encoder=MarkerEncoder())
+    by_name = {x["name"]: x for x in ranked}
+    assert by_name["Both"]["persona_confidence"] == "high"
+    assert by_name["Similarity only"]["persona_confidence"] == "medium"
+    assert by_name["Education cue only"]["persona_confidence"] == "medium"
+
+
+def test_bpo_edtech_and_marketing_roles_are_not_school_governance_personas():
+    posts = _single_post()
+    people = [
+        {"name":"Juan Pablo Rodriguez Montoya","profile_url":"https://example.com/juan","headline":"Head of Marketing","role":"Head of Marketing","organisation":"Torre.ai","comment_text":"Try Torre.ai","commented_on":[posts[0]["post_url"]]},
+        {"name":"Syed Faisal","profile_url":"https://example.com/syed","headline":"Managing Director ! BPO Operations & Strategic Partnerships | Scaling ...","role":"Managing Director","organisation":"BPO","comment_text":"We work in the Institutional Operations & Admission Growth space for schools","commented_on":[posts[0]["post_url"]]},
+        {"name":"Neelansh Behoray","profile_url":"https://example.com/neelansh","headline":"Strategic Business Leader | EdTech & Education | Strategic Partnerships | ...","role":"Strategic Business Leader","organisation":"EdTech","comment_text":"Great Initiative","commented_on":[posts[0]["post_url"]]},
+    ]
+    ranked, _ = analyse_and_rank("K12 B2B Sales", posts, people, encoder=MarkerEncoder())
+    by_name = {x["name"]: x for x in ranked}
+    assert by_name["Juan Pablo Rodriguez Montoya"]["persona"] == "none"
+    assert by_name["Syed Faisal"]["persona"] == "multi-school professional"
+    assert by_name["Neelansh Behoray"]["persona"] == "multi-school professional"
+    forbidden = {"principal","former principal","director","owner","trustee"}
+    assert all(x["persona"] not in forbidden for x in ranked)
+
+
+def test_blank_profile_urls_remain_separate_and_unranked_without_deduplication():
+    raw = dataset()
+    raw["posts"][0]["commenters"].extend([
+        {"name":"Blank URL A","profile_url":"","headline":"School leader"},
+        {"name":"Blank URL B","profile_url":"","headline":"School leader"},
+    ])
+    _, ranked_people, unranked = load_records(raw, include_unranked=True)
+    assert all(x["name"] not in {"Blank URL A","Blank URL B"} for x in ranked_people)
+    assert [x["name"] for x in unranked] == ["Blank URL A","Blank URL B"]
+    assert all(x["profile_url"] == "" for x in unranked)
