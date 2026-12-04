@@ -254,3 +254,14 @@ def test_profile_with_professional_context_is_scored():
     )
 
     assert all(item["semantic_similarity_score"] is not None for item in ranked)
+
+
+
+def test_profile_category_uses_only_explicit_school_indicators():
+    from discovery import _profile_category
+
+    assert _profile_category("") == "Other / unclassified"
+    assert _profile_category("Founder; market research") == "Other / unclassified"
+    assert _profile_category("Education entrepreneurship") == "Education entrepreneurship"
+    assert _profile_category("School leadership") == "School leadership"
+    assert _profile_category("Multi-school relationships") == "Multi-school relationships"
