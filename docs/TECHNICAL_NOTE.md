@@ -55,11 +55,11 @@ It encodes:
 1. The user's search phrase.
 2. The available professional-context text for each commenter, including name, role, organisation, location and bio.
 
-The application calculates cosine similarity between the phrase embedding and each profile embedding. The similarity value is transformed into a 0–100 estimate for display.
+The application calculates cosine similarity between the phrase embedding and each profile embedding. The similarity value is transformed into a 0–100 estimate for display. Profiles with no supplied professional-context text are retained for traceability but are not embedded or assigned a numeric score; their explanation states that evidence is insufficient.
 
 This is semantic embedding-based ranking rather than exact keyword matching alone.
 
-The score is a similarity estimate, not a probability, verified relevance label, buying-intent prediction or endorsement. It must not be interpreted as a calibrated confidence score.
+Profiles without professional-context text receive a null score and are placed after profiles with scorable evidence. The average relevance KPI excludes these unscored profiles. Available scores are similarity estimates, not probabilities, verified relevance labels, buying-intent predictions or endorsements. They must not be interpreted as calibrated confidence scores.
 
 ## 4. School-ecosystem indicators
 
