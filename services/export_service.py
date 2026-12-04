@@ -4,7 +4,7 @@ import pandas as pd
 
 CSV_COLUMNS = [
     "post_url", "post_author", "post_date", "commenter_name", "commenter_url",
-    "role", "organisation", "location", "persona", "score", "rank", "explanation",
+    "role", "organisation", "location", "persona", "confidence", "score", "rank", "explanation",
 ]
 
 
@@ -22,9 +22,9 @@ def sanitise_csv_dataframe(frame: pd.DataFrame) -> pd.DataFrame:
     return safe
 
 
-def build_linked_exports(posts, ranked):
-    """Return one CSV row per commenter/post edge and nested post JSON."""
-    by_url = {row["profile_url"]: row for row in ranked}
+def build_linked_exports(posts, ranked, unranked=None):
+    """Return one CSV row per commenter/post edge; blank-URL rows remain unranked."""
+    unranked = unranked or []
     rows, nested_posts = [], []
     for post in posts:
         linked = []
@@ -42,9 +42,19 @@ def build_linked_exports(posts, ranked):
                 "organisation": person.get("organisation", ""),
                 "location": person.get("location", ""),
                 "persona": person.get("persona", ""),
+                "confidence": person.get("persona_confidence", ""),
                 "score": person.get("relevance_score", ""),
                 "rank": person.get("rank", ""),
                 "explanation": person.get("explanation", ""),
+            })
+        unranked_linked = [p for p in unranked if post["post_url"] in p.get("commented_on", p.get("commented_on_posts", []))]
+        for person in unranked_linked:
+            rows.append({
+                "post_url": post.get("post_url", ""), "post_author": post.get("author", ""),
+                "post_date": post.get("date", ""), "commenter_name": person.get("name", ""),
+                "commenter_url": "", "role": person.get("role", ""), "organisation": person.get("organisation", ""),
+                "location": person.get("location", ""), "persona": "unranked", "confidence": "low",
+                "score": "", "rank": "", "explanation": "Missing profile URL; retained without deduplication or ranking.",
             })
         nested_posts.append({
             **post,
@@ -54,13 +64,19 @@ def build_linked_exports(posts, ranked):
                 "location": p.get("location", ""), "persona": p.get("persona", ""),
                 "score": p.get("relevance_score", ""), "rank": p.get("rank", ""),
                 "explanation": p.get("explanation", ""),
-            } for p in linked],
+            } for p in linked] + [{
+                "name": p.get("name", ""), "profile_url": "", "headline": p.get("headline", ""),
+                "role": p.get("role", ""), "organisation": p.get("organisation", ""),
+                "location": p.get("location", ""), "persona": "unranked", "confidence": "low",
+                "score": "", "rank": "", "comment_text": p.get("comment_text", ""),
+                "explanation": "Missing profile URL; retained without deduplication or ranking.",
+            } for p in unranked_linked],
         })
     return pd.DataFrame(rows, columns=CSV_COLUMNS), nested_posts
 
 
-def build_ranked_json(phrase, source, posts, ranked, collection_notes):
-    _, nested_posts = build_linked_exports(posts, ranked)
+def build_ranked_json(phrase, source, posts, ranked, collection_notes, unranked=None):
+    _, nested_posts = build_linked_exports(posts, ranked, unranked)
     return {
         "phrase": phrase, "source": source, "posts": nested_posts,
         "ranked_commenters": ranked, "collection_notes": collection_notes,
