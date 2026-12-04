@@ -1,10 +1,14 @@
-# 7-minute demo script
+# 7-minute software MVP demo script
+
+## Final-round warning
+
+The final-round instruction requires real LinkedIn data. The current application does not perform live LinkedIn post discovery or comment retrieval. The demo below demonstrates the supplied-data processing MVP only; it does not satisfy or prove the new real-data collection requirement. Do not submit a synthetic-data recording as evidence of real LinkedIn collection. Record a final-round demo only after an authorised real-data workflow is available and tested.
 
 ## Important demo rule
 
 Keep the deployed synthetic fixture and any separately supplied manual dataset clearly separate. Never describe synthetic records as genuine LinkedIn activity. The deployed fixture contains five fictional posts and five fictional commenter profiles. A separate manually supplied dataset contains five post records, four commenter profiles with profile URLs and three unresolved records excluded from structured ranking; its dates are approximate and commenter coverage is not confirmed complete.
 
-## Recommended live demonstration: deployed synthetic fixture
+## Software workflow demonstration only: synthetic fixture (not final-round evidence)
 
 1. **0:00–0:45 — Introduction:** Explain the problem and six workflow stages. State clearly that the app does not scrape LinkedIn or automate login.
 2. **0:45–1:30 — Phrase input:** Show `K12 B2B Sales`. Explain that the phrase is used to semantically rank supplied professional-context records; it does not trigger live LinkedIn search.
