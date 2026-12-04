@@ -82,11 +82,23 @@ st.caption(
     f"{len(posts)} posts · {len(commenters)} commenters with profile URLs"
 )
 
-if collection_notes.get("date_note"):
-    st.warning(f"Date accuracy: {collection_notes['date_note']}")
+if any(
+    collection_notes.get(key)
+    for key in ("source", "date_note", "completeness")
+):
+    with st.expander("Dataset provenance & limitations", expanded=True):
+        if collection_notes.get("source"):
+            st.markdown(f"**Data provenance:** {collection_notes['source']}")
+        elif source_label:
+            st.markdown(f"**Data provenance:** {source_label}")
 
-if collection_notes.get("completeness"):
-    st.info(f"Comment completeness: {collection_notes['completeness']}")
+        if collection_notes.get("date_note"):
+            st.markdown(f"**Date accuracy:** {collection_notes['date_note']}")
+
+        if collection_notes.get("completeness"):
+            st.markdown(
+                f"**Comment/profile completeness:** {collection_notes['completeness']}"
+            )
 
 if collection_notes.get("excluded_records"):
     with st.expander("Unresolved records - not included in AI ranking"):
