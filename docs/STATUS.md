@@ -1,10 +1,10 @@
-﻿# Live Assignment Status
+# Live Assignment Status
 
 Updated: 2026-12-04 (final package review)
 
 ## Latest verified evidence
 
-- Latest verification (2026-12-04): current commit b1ffd26; local master and origin/master aligned; working tree clean; fresh acceptance environment test run: 38 passed in 4.04 seconds.
+- Latest verification (2026-12-04): current local commit 4350d0344da099db281e5a114ff22ecaf23c9c8a; fresh local test run: 38 passed in 2.58 seconds; pip check reported no broken requirements; git diff --check returned no errors; working tree was clean before this documentation update. Remote alignment and deployed commit identity must be checked separately.
 - `pip check` reported no broken requirements.
 - `git diff --check` returned no errors.
 - `git status --short` was blank after the pull, indicating a clean working tree.
@@ -12,10 +12,10 @@ Updated: 2026-12-04 (final package review)
 - Deployed synthetic-fixture JSON was downloaded and parsed as UTF-8: phrase K12 B2B Sales, 5 posts, 5 commenters. All five commenters had profile URLs and traceability URLs matching the supplied post URLs.
 - PowerShell initially displayed the em dash incorrectly; after setting the console to UTF-8, the source label displayed correctly. No application-code encoding change was required.
 
-- Earlier acceptance run (historical): 38 tests passed in 11.02 seconds in `.venv-acceptance`. The latest run is recorded above: 38 passed in 4.04 seconds on commit b1ffd26.
+- Earlier acceptance run (historical): 38 tests passed in 11.02 seconds in `.venv-acceptance`. The latest historical acceptance run was 38 passed in 4.04 seconds on commit b1ffd26. A fresh local run on commit 4350d034 passed 38 tests in 2.58 seconds.
 - Deployed interactive app: user confirmed all five browser checks passed — page loads, synthetic dataset selection works, ranking runs for `K12 B2B Sales`, five posts/five synthetic commenters render, and both CSV and JSON downloads work.
 - The live app URL and both `/_stcore/health` and `/_stcore/host-config` returned HTTP 200 in a PowerShell request. However, both `/_stcore` paths returned HTML rather than a health/config payload, so those endpoint checks are inconclusive and are not counted as health-endpoint verification.
-- Earlier repository-alignment check (historical): local and GitHub master were reported at `aa5ae43f00ebf97bf94996ec1ad93b8ee1133da0`. The latest alignment check is recorded above as b1ffd26; neither check independently proves which commit Streamlit Cloud deployed.
+- Earlier repository-alignment check (historical): local and GitHub master were reported at `aa5ae43f00ebf97bf94996ec1ad93b8ee1133da0`. The current local commit is 4350d034. Remote alignment and the exact Streamlit Cloud deployed commit have not yet been re-verified.
 
 ## Requirement status
 
@@ -33,7 +33,7 @@ Updated: 2026-12-04 (final package review)
 | Explanations | Verified | Similarity estimates and indicators are explained; profiles without professional-context evidence receive no numeric score. |
 | CSV export | Verified in live app | Downloaded file parsed and structurally checked as above. |
 | JSON export | Verified in live app | Downloaded file parsed and structurally checked as above. |
-| Automated tests | Verified | 38 passed in 4.04 seconds in the fresh acceptance environment on commit b1ffd26. |
+| Automated tests | Verified | 38 passed in 2.58 seconds on local commit 4350d034. |
 | Upload validation | Verified in code/tests | JSON upload is capped at 10 MB. |
 | CSV formula safety | Verified in code/tests | Formula-like untrusted text is neutralised. |
 | Local setup instructions | Present | README documents Windows PowerShell setup. |
