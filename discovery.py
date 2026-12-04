@@ -77,11 +77,11 @@ def load_records(raw: dict[str, Any]):
             if linked_url not in by_url:
                 raise ValueError(f"Commenter {profile} references an unknown post: {linked_url}")
         item = commenters.setdefault(profile, {
-            "name": "", "profile_url": profile, "role": "", "organisation": "",
+            "name": "", "profile_url": profile, "headline": "", "role": "", "organisation": "",
             "location": "", "bio": "", "comment_text": "", "commented_on": [],
         })
         field_map = {
-            "name": ("name",), "role": ("role", "current_role"),
+            "name": ("name",), "headline": ("headline",), "role": ("role", "current_role"),
             "organisation": ("organisation",), "location": ("location",),
             "bio": ("bio",), "comment_text": ("comment_text", "comment"),
         }
@@ -152,7 +152,8 @@ def validate_records(posts, commenters):
 
 
 def _profile_text(c):
-    return " ".join(_clean(c.get(k)) for k in ("name", "role", "organisation", "location", "bio", "comment_text")).strip()
+    # Use professional evidence, not names or location, for persona similarity.
+    return " ".join(_clean(c.get(k)) for k in ("headline", "role", "organisation", "comment_text", "bio")).strip()
 
 
 def _indicators(text):
@@ -221,6 +222,8 @@ def analyse_and_rank(phrase, posts, commenters, encoder=None):
     activity_norm = [n / max_activity if max_activity else 0.0 for n in activity]
     raw_components = []
     classifications = []
+    education_cues = ("school", "education", "k12", "principal", "headteacher", "admission", "teacher", "student", "edtech", "trustee")
+    vendor_cues = ("bpo", "marketing", "edtech", "vendor", "service provider", "sales", "operations")
     for i, c in enumerate(commenters):
         best_idx = int(np.argmax(persona_matrix[:, i]))
         best_sim = float(np.clip(persona_matrix[best_idx, i], 0, 1))
@@ -234,29 +237,39 @@ def analyse_and_rank(phrase, posts, commenters, encoder=None):
             phrase_relevance = float(np.clip(phrase_matrix[i], 0, 1))
         else:
             phrase_relevance = 0.0
-        raw = 0.70 * best_sim + 0.20 * phrase_relevance + 0.10 * activity_norm[i]
-        raw_components.append(raw)
+        evidence_text = " ".join((_clean(c.get("headline")), _clean(c.get("role")), _clean(c.get("comment_text")))).lower()
+        education_evidence = any(cue in evidence_text for cue in education_cues)
+        vendor_only = any(cue in evidence_text for cue in vendor_cues) and not any(cue in evidence_text for cue in ("principal", "headteacher", "school owner", "school director", "trustee"))
+        base_score = float(np.clip((best_sim - 0.10) / 0.50, 0.0, 1.0)) * 90.0
+        activity_bonus = min(10.0, 10.0 * activity_norm[i]) if best_sim >= 0.22 else 0.0
+        raw_components.append(base_score + activity_bonus)
         if best_sim < 0.22 or not profile_texts[i]:
             persona, indicator, confidence = "none", "none", "low"
         else:
             persona = persona_names[best_idx]
-            confidence = "high" if best_sim >= 0.48 else "medium" if best_sim >= 0.32 else "low"
-            indicator = PERSONA_TO_INDICATOR[persona]
+            if vendor_only and persona in {"director", "owner", "trustee", "former principal"}:
+                persona = "multi-school professional" if any(x in evidence_text for x in ("school", "education", "k12")) else "none"
+            strong = best_sim >= 0.48
+            confidence = "high" if strong and education_evidence else "medium" if strong or education_evidence else "low"
+            indicator = PERSONA_TO_INDICATOR.get(persona, "none")
         classifications.append((persona, indicator, confidence, best_sim, phrase_relevance))
-    final_scores = _minmax(raw_components)
+    final_scores = raw_components
+    if len(commenters) >= 30 and raw_components and max(raw_components) > min(raw_components):
+        final_scores = _minmax(raw_components)
+    final_scores = [max(0.1, x) if classifications[i][0] != "none" else 0.0 for i, x in enumerate(final_scores)]
     ranked = []
     for i, c in enumerate(commenters):
         persona, indicator, confidence, persona_sim, phrase_sim = classifications[i]
         count = len(c["commented_on"])
         role, org = _clean(c.get("role")), _clean(c.get("organisation"))
-        evidence = _clean(c.get("comment_text")) or _clean(c.get("bio")) or " ".join(x for x in (role, org) if x)
+        evidence = _clean(c.get("headline")) or _clean(c.get("comment_text")) or " ".join(x for x in (role, org) if x)
         if persona == "none":
             explanation = "Low match: no education link found in headline or comment." if not evidence or not any(x in evidence.lower() for x in ("school", "education", "k12", "principal", "admission", "teacher", "student")) else f"Low match: supplied evidence is weak for the target personas: {evidence}"
         else:
             explanation = f"{role or 'Role not supplied'} at {org or 'organisation not supplied'}. Matches {persona} because supplied evidence states: \"{evidence}\". Commented on {count} post(s)."
         ranked.append({
             "name": _clean(c.get("name")), "profile_url": _clean(c.get("profile_url")),
-            "current_role": role, "organisation": org, "location": _clean(c.get("location")),
+            "headline": _clean(c.get("headline")), "current_role": role, "organisation": org, "location": _clean(c.get("location")),
             "persona": persona, "school_ecosystem_indicators": indicator,
             "persona_confidence": confidence, "persona_similarity": round(persona_sim, 4),
             "phrase_relevance": round(phrase_sim, 4), "activity_count": count,
