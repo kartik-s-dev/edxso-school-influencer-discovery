@@ -326,7 +326,8 @@ def test_below_threshold_is_none_low_with_exact_explanation_and_no_activity_bonu
     people = [{"name":"Weak match","profile_url":"https://example.com/profile-weak","headline":"Designer weak-marker","role":"Designer","organisation":"Studio","comment_text":"","commented_on":[posts[0]["post_url"]]}]
     ranked, _ = analyse_and_rank("K12 B2B Sales", posts, people, encoder=MarkerEncoder())
     assert ranked[0]["persona"] == "none"
-    assert ranked[0]["persona_confidence"] == "low"
+    # Role/organisation is one of the three confidence evidence checks.
+    assert ranked[0]["persona_confidence"] == "medium"
     assert ranked[0]["explanation"] == "Low match: no clear education link found in headline or comment."
     assert ranked[0]["relevance_score"] == 0.0
 
@@ -371,3 +372,50 @@ def test_blank_profile_urls_remain_separate_and_unranked_without_deduplication()
     assert all(x["name"] not in {"Blank URL A","Blank URL B"} for x in ranked_people)
     assert [x["name"] for x in unranked] == ["Blank URL A","Blank URL B"]
     assert all(x["profile_url"] == "" for x in unranked)
+
+
+def test_vendor_profiles_are_capped_below_genuine_target_personas():
+    posts = _single_post()
+    people = [
+        {"name":"Genuine consultant","profile_url":"https://example.com/consultant","headline":"School consultant","role":"Consultant","organisation":"School Advisory","comment_text":"Advises schools","commented_on":[posts[0]["post_url"]]},
+        {"name":"Neelansh Behoray","profile_url":"https://example.com/neelansh","headline":"Strategic Business Leader | EdTech & Education | Strategic Partnerships | ...","comment_text":"Great Initiative","commented_on":[posts[0]["post_url"]]},
+        {"name":"Syed Faisal","profile_url":"https://example.com/syed","headline":"Managing Director ! BPO Operations & Strategic Partnerships | Scaling ...","comment_text":"We work in the Institutional Operations & Admission Growth space for schools","commented_on":[posts[0]["post_url"]]},
+    ]
+    ranked, _ = analyse_and_rank("K12 B2B Sales", posts, people, encoder=MarkerEncoder())
+    by_name = {x["name"]: x for x in ranked}
+    assert by_name["Genuine consultant"]["rank"] < by_name["Neelansh Behoray"]["rank"]
+    assert by_name["Genuine consultant"]["rank"] < by_name["Syed Faisal"]["rank"]
+    assert by_name["Neelansh Behoray"]["relevance_score"] <= 40.0
+    assert by_name["Syed Faisal"]["relevance_score"] <= 40.0
+    assert by_name["Neelansh Behoray"]["explanation"].startswith("Service provider to schools (evidence:")
+    assert "Matches" not in by_name["Neelansh Behoray"]["explanation"]
+    assert "Matches" not in by_name["Syed Faisal"]["explanation"]
+
+
+def test_confidence_high_requires_similarity_education_and_role_or_organisation():
+    posts = _single_post()
+    people = [
+        {"name":"Complete evidence","profile_url":"https://example.com/complete","headline":"School consultant","role":"Consultant","organisation":"Advisory Co","comment_text":"","commented_on":[posts[0]["post_url"]]},
+        {"name":"Missing role and organisation","profile_url":"https://example.com/missing-role","headline":"School specialist","comment_text":"","commented_on":[posts[0]["post_url"]]},
+        {"name":"No education cue","profile_url":"https://example.com/no-education","headline":"Commercial consultant","role":"Consultant","organisation":"Advisory Co","comment_text":"","commented_on":[posts[0]["post_url"]]},
+    ]
+    ranked, _ = analyse_and_rank("K12 B2B Sales", posts, people, encoder=MarkerEncoder())
+    by_name = {x["name"]: x for x in ranked}
+    assert by_name["Complete evidence"]["persona_confidence"] == "high"
+    assert by_name["Missing role and organisation"]["persona_confidence"] == "medium"
+    assert by_name["No education cue"]["persona_confidence"] == "medium"
+
+
+def test_role_and_explicit_organisation_are_parsed_from_headline_without_completion():
+    from discovery import _headline_role_organisation
+    assert _headline_role_organisation({
+        "headline":"Head of Marketing, Torre.ai", "role":"", "organisation":""
+    }) == ("Head of Marketing", "Torre.ai")
+    assert _headline_role_organisation({
+        "headline":"Strategic Business Leader | EdTech & Education | Strategic Partnerships | ...",
+        "role":"", "organisation":""
+    }) == ("Strategic Business Leader", "")
+    assert _headline_role_organisation({
+        "headline":"Managing Director ! BPO Operations & Strategic Partnerships | Scaling ...",
+        "role":"", "organisation":""
+    }) == ("Managing Director", "")
