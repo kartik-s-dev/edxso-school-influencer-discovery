@@ -337,7 +337,7 @@ def test_confidence_requires_similarity_and_headline_or_comment_education_cue():
     people = [
         {"name":"Both","profile_url":"https://example.com/both","headline":"School leader","role":"Role","organisation":"Org","commented_on":[posts[0]["post_url"]]},
         {"name":"Similarity only","profile_url":"https://example.com/sim","headline":"Commercial leader","role":"Role","organisation":"Org","commented_on":[posts[0]["post_url"]]},
-        {"name":"Education cue only","profile_url":"https://example.com/edu","headline":"School specialist mid-marker","role":"Role","organisation":"Org","commented_on":[posts[0]["post_url"]]},
+        {"name":"Education cue only","profile_url":"https://example.com/edu","headline":"","comment_text":"School specialist mid-marker","commented_on":[posts[0]["post_url"]]},
     ]
     ranked, _ = analyse_and_rank("K12 B2B Sales", posts, people, encoder=MarkerEncoder())
     by_name = {x["name"]: x for x in ranked}
@@ -387,6 +387,8 @@ def test_vendor_profiles_are_capped_below_genuine_target_personas():
     assert by_name["Genuine consultant"]["rank"] < by_name["Syed Faisal"]["rank"]
     assert by_name["Neelansh Behoray"]["relevance_score"] <= 40.0
     assert by_name["Syed Faisal"]["relevance_score"] <= 40.0
+    assert by_name["Neelansh Behoray"]["persona_confidence"] != "high"
+    assert by_name["Syed Faisal"]["persona_confidence"] != "high"
     assert by_name["Neelansh Behoray"]["explanation"].startswith("Service provider to schools (evidence:")
     assert "Matches" not in by_name["Neelansh Behoray"]["explanation"]
     assert "Matches" not in by_name["Syed Faisal"]["explanation"]
