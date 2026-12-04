@@ -8,6 +8,7 @@ from typing import Any, Protocol
 class DatasetResult:
     posts: list[dict[str, Any]]
     commenters: list[dict[str, Any]]
+    unranked_commenters: list[dict[str, Any]]
     source_label: str
     dataset_fingerprint: str
 
