@@ -149,6 +149,8 @@ for i, post in enumerate(posts, 1):
         count = post.get("commenter_count", 0)
         st.markdown(f"**{i}. {post.get('author','')}** · {post.get('date','')} · **{count} commenter(s) supplied**")
         st.write(post.get("snippet", ""))
+        if post.get("collection_note"):
+            st.info(post["collection_note"])
         st.markdown(f"[Open post ↗]({post['post_url']})")
 
 st.markdown("### Export centre")
