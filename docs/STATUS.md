@@ -83,3 +83,15 @@ The deployed Streamlit MVP, supplied-data processing workflow, embedding-based r
 The deployed demonstration currently uses synthetic test data. A separate manually supplied dataset exists but has incomplete/unverified commenter coverage and approximate post dates.
 
 Live LinkedIn phrase-based discovery and live comment retrieval are not implemented. The project must not be represented as a fully automated live LinkedIn discovery system.
+
+
+## Third-Party Provider Assessment
+
+- No provider is currently approved or integrated.
+- Nexscope's documented keyword search is best-effort and its public comment preview is not a complete paginated commenter list; it does not meet the assignment's all-commenters requirement.
+- Woodpecker's documented collection starts from known post URLs; phrase-based post discovery is not documented, so it is not a complete end-to-end solution.
+- Bright Data's advertised anti-bot/CAPTCHA bypass approach is not selected for this project.
+- A future provider must supply written evidence for lawful collection, permitted use/redistribution, five-recent-post search, complete commenter pagination, profile URLs, traceability, retention/deletion, and API access.
+- Decision: retain authorised JSON ingestion and synthetic fixture. Do not imply live discovery or complete comment extraction.
+
+Assessment details and references: see [TECHNICAL_NOTE.md, section 11](TECHNICAL_NOTE.md#11-third-party-provider-assessment-2026-12-04).
