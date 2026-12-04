@@ -110,6 +110,8 @@ table_rows = [{
     "Posts commented on": len(x["commented_on_posts"]), "Profile link": x["profile_url"],
 } for x in ranked]
 st.dataframe(pd.DataFrame(table_rows), use_container_width=True, hide_index=True, column_config={
+    "Role": st.column_config.TextColumn("Role", width="large"),
+    "Organisation": st.column_config.TextColumn("Organisation", width="medium"),
     "Profile link": st.column_config.LinkColumn("Profile link", display_text="Open profile"),
     "Score": st.column_config.ProgressColumn("Score", min_value=0, max_value=100, format="%.1f"),
 })
