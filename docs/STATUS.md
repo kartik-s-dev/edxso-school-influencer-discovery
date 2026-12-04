@@ -1,10 +1,10 @@
-# Live Assignment Status
+﻿# Live Assignment Status
 
 Updated: 2026-12-04 (final package review)
 
 ## Latest verified evidence
 
-- User-reported automated tests: 38 passed in 3.19 seconds after pulling commit a2c1230.
+- Latest verification (2026-12-04): current commit b1ffd26; local master and origin/master aligned; working tree clean; fresh acceptance environment test run: 38 passed in 4.04 seconds.
 - `pip check` reported no broken requirements.
 - `git diff --check` returned no errors.
 - `git status --short` was blank after the pull, indicating a clean working tree.
@@ -12,10 +12,10 @@ Updated: 2026-12-04 (final package review)
 - Deployed synthetic-fixture JSON was downloaded and parsed as UTF-8: phrase K12 B2B Sales, 5 posts, 5 commenters. All five commenters had profile URLs and traceability URLs matching the supplied post URLs.
 - PowerShell initially displayed the em dash incorrectly; after setting the console to UTF-8, the source label displayed correctly. No application-code encoding change was required.
 
-- Fresh isolated environment acceptance: user created `.venv-acceptance` with Python 3.13, installed all dependencies from `requirements.txt`, `pip check` reported no broken requirements, and `pytest -q` reported **38 passed in 11.02 seconds**.
+- Earlier acceptance run (historical): 38 tests passed in 11.02 seconds in `.venv-acceptance`. The latest run is recorded above: 38 passed in 4.04 seconds on commit b1ffd26.
 - Deployed interactive app: user confirmed all five browser checks passed — page loads, synthetic dataset selection works, ranking runs for `K12 B2B Sales`, five posts/five synthetic commenters render, and both CSV and JSON downloads work.
 - The live app URL and both `/_stcore/health` and `/_stcore/host-config` returned HTTP 200 in a PowerShell request. However, both `/_stcore` paths returned HTML rather than a health/config payload, so those endpoint checks are inconclusive and are not counted as health-endpoint verification.
-- GitHub master and local HEAD were both reported as `aa5ae43f00ebf97bf94996ec1ad93b8ee1133da0`. This confirms repository alignment, but does not independently prove which commit Streamlit Cloud has deployed.
+- Earlier repository-alignment check (historical): local and GitHub master were reported at `aa5ae43f00ebf97bf94996ec1ad93b8ee1133da0`. The latest alignment check is recorded above as b1ffd26; neither check independently proves which commit Streamlit Cloud deployed.
 
 ## Requirement status
 
@@ -33,7 +33,7 @@ Updated: 2026-12-04 (final package review)
 | Explanations | Verified | Similarity estimates and indicators are explained; profiles without professional-context evidence receive no numeric score. |
 | CSV export | Verified in live app | Downloaded file parsed and structurally checked as above. |
 | JSON export | Verified in live app | Downloaded file parsed and structurally checked as above. |
-| Automated tests | Verified | 38 passed in 3.19 seconds in the working environment; separately 38 passed in 11.02 seconds in a fresh isolated environment, user-reported. |
+| Automated tests | Verified | 38 passed in 4.04 seconds in the fresh acceptance environment on commit b1ffd26. |
 | Upload validation | Verified in code/tests | JSON upload is capped at 10 MB. |
 | CSV formula safety | Verified in code/tests | Formula-like untrusted text is neutralised. |
 | Local setup instructions | Present | README documents Windows PowerShell setup. |
