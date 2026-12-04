@@ -9,11 +9,12 @@ The input JSON contains exactly five post objects in the posts array.
 
 ## Post fields
 Required: post_url, author, date, snippet.
-Optional: commenters.
+Optional: commenters, collection_note (factual note about source visibility or completeness).
 
 ## Commenter fields
-Required: profile_url.
-Optional: name, role, organisation, location, bio.
+Optional: profile_url, name, headline, role, organisation, location, bio, comment_text.
+
+A blank profile_url is retained on its source post, never deduplicated or ranked, and exported with blank commenter_url and blank rank.
 
 Commenters are deduplicated by profile_url. Source post URLs are retained and exported as commented_on_posts.
 
