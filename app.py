@@ -43,7 +43,7 @@ input,textarea,[data-baseweb="select"]>div{background:#0d1624!important;color:#e
 [data-testid="stAlert"]{background:#171421;border:1px solid #51432b;color:#f5d9a4;border-radius:12px}
 .eyebrow{color:#54d7ee;font-size:.67rem;letter-spacing:.16em;font-weight:800;text-transform:uppercase}
 .brand{font-size:1.03rem;font-weight:800;letter-spacing:-.03em;color:#f5f8ff}
-.topline{display:flex;align-items:center;justify-content:space-between;border:1px solid #1a2a3d;background:#09111d;border-radius:15px;padding:12px 17px;margin-bottom:18px}
+.topline{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;min-width:0;box-sizing:border-box;white-space:normal;overflow:visible;border:1px solid #1a2a3d;background:#09111d;border-radius:15px;padding:12px 17px;margin-bottom:18px}.topline>div:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0;max-width:100%;line-height:1.5}.topline>div:last-child{margin-left:auto;white-space:normal;text-align:right;overflow-wrap:anywhere}@media(max-width:640px){.topline{padding:11px 13px}.topline>div:last-child{margin-left:0;text-align:left}.topline .muted{font-size:.72rem}}
 .hero{border:1px solid #1c3449;background:radial-gradient(circle at 85% 10%,#263064 0%,transparent 38%),linear-gradient(110deg,#0c1726,#0a101d);border-radius:18px;padding:20px 23px;margin-bottom:16px}
 .hero h1{margin:.25rem 0 .35rem}
 .muted{color:#8da0b8;font-size:.8rem}
