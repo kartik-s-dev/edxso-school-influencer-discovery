@@ -52,7 +52,11 @@ Persona threshold: best persona similarity below 0.22 means persona `none`, conf
 
 Confidence: `high` requires both strong similarity (at least 0.48) and an education cue in the headline or comment; `medium` means exactly one condition is present; `low` means neither is present (and all below-threshold matches are low).
 
-Vendor guardrail: BPO, EdTech, vendor/service-provider and marketing context is not evidence of school ownership or governance. Such profiles are labelled `multi-school professional` only when supplied text contains a school/education link; otherwise they are `none`. They are not labelled principal, director, owner or trustee.
+Vendor guardrail: BPO, EdTech, vendor/service-provider and marketing profiles receive a maximum relevance score of 40 (after dataset scaling). They are not treated as school governance or ownership evidence and are never labelled principal, director, owner or trustee. Where school/education evidence exists they may be labelled `multi-school professional`; otherwise they are `none`. Vendor explanations quote supplied evidence and explicitly mark the profile as lower priority.
+
+Headline parsing: if structured role or organisation fields are blank, the tool extracts a role from the first supplied headline segment and an organisation only from an explicit `at`/`@` phrase or comma-delimited company suffix. It does not complete truncated text or infer an organisation from an industry label.
+
+Confidence: three independent evidence checks are used — persona similarity strictly above 0.22, an education cue in the headline/comment, and a supplied or headline-parsed role/organisation. `high` requires all three; `medium` means one or two; `low` means none. Missing both role and organisation prevents a high-confidence label.
 
 Displayed scores and persona labels are heuristic estimates, not probabilities or verified credentials.```
 
