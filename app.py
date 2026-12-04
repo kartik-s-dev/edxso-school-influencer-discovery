@@ -21,7 +21,7 @@ st.markdown("""
 html,body,[class*="css"]{font-family:Inter,sans-serif}
 .stApp{background:radial-gradient(ellipse at 18% 0%,#101b31 0%,#070b14 42%,#05070d 78%);color:var(--text)}
 [data-testid="stHeader"]{background:rgba(5,7,13,.9)}
-.block-container{max-width:1600px;padding-top:1.25rem;padding-bottom:3rem}
+.block-container{max-width:1600px;padding-top:2.6rem;padding-bottom:3rem}
 h1,h2,h3,p,label{color:var(--text)}
 h1{font-size:1.8rem!important;font-weight:800!important;letter-spacing:-.04em}
 h2{font-size:1.12rem!important;font-weight:700!important}
