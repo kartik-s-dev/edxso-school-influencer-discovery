@@ -60,3 +60,23 @@ def test_linked_export_preserves_each_commenter_post_edge():
     frame, nested = build_linked_exports(posts, ranked)
     assert len(frame) == 2
     assert [len(p["commenters"]) for p in nested] == [1,1]
+
+
+def test_blank_profile_url_is_exported_unranked_without_deduplication():
+    from services.export_service import CSV_COLUMNS, build_linked_exports
+    posts = [{"post_url":"https://example.com/p1","author":"A","date":"2026-01-01","snippet":"S"}]
+    unranked = [
+        {"name":"No URL A","profile_url":"","commented_on":["https://example.com/p1"]},
+        {"name":"No URL B","profile_url":"","commented_on":["https://example.com/p1"]},
+    ]
+    frame, nested = build_linked_exports(posts, [], unranked)
+    assert list(frame.columns) == CSV_COLUMNS
+    assert len(frame) == 2
+    assert frame["commenter_url"].tolist() == ["", ""]
+    assert frame["rank"].tolist() == ["", ""]
+    assert [x["name"] for x in nested[0]["commenters"]] == ["No URL A", "No URL B"]
+
+
+def test_csv_includes_confidence_column():
+    from services.export_service import CSV_COLUMNS
+    assert "confidence" in CSV_COLUMNS
