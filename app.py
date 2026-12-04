@@ -145,6 +145,7 @@ with st.sidebar:
         "Choose dataset",
         ["Upload JSON dataset", "Synthetic test dataset (development only)"],
         index=0,
+        index=0,
         label_visibility="collapsed",
     )
     upload = (
@@ -160,6 +161,11 @@ st.warning(
     "FINAL-ROUND DATA REQUIREMENT: This app currently analyses supplied JSON; it does not discover LinkedIn posts or retrieve comments live. "
     "Use only data collected through a method you are authorised to use. Uploaded data is not independently verified. "
     "The synthetic fixture is for software testing only and must not be presented as real LinkedIn data."
+)
+
+st.warning(
+    "FINAL-ROUND DATA REQUIREMENT: This app analyses supplied JSON only; it does not discover LinkedIn posts or retrieve comments live. "
+    "Uploaded data is not independently verified. The synthetic fixture is for software testing only and must not be presented as real LinkedIn data."
 )
 
 st.markdown(
