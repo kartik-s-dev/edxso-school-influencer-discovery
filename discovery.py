@@ -114,7 +114,7 @@ def load_records(raw: dict[str, Any], include_unranked: bool = False):
         if not author or not post_date or not snippet:
             raise ValueError(f"Post {index} requires author, date and snippet")
         _parse_date(post_date)
-        post = {"post_url": url, "author": author, "date": post_date, "snippet": snippet}
+        post = {"post_url": url, "author": author, "date": post_date, "snippet": snippet, "collection_note": _clean(p.get("collection_note"))}
         by_url[url] = post
         posts.append(post)
         raw_commenters = p.get("commenters", [])
