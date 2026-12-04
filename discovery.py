@@ -156,24 +156,26 @@ def _profile_text(c):
 
 
 def _indicators(text):
-    """Small transparent keyword assist; embedding persona classification is primary."""
-    low = text.lower()
+    """Conservative legacy display labels; semantic persona matching remains primary."""
+    low = _clean(text).lower()
     terms = {
-        "consultant": ("school consultant", "education consultant", "education advisor", "education adviser"),
-        "former principal": ("former principal", "ex-principal", "retired principal"),
-        "director": ("school director", "director of school", "school's director"),
-        "owner": ("school owner", "school proprietor", "school promoter"),
-        "trustee": ("school trustee", "education trustee", "trust member"),
-        "edu-entrepreneur": ("edtech", "education entrepreneur", "education startup", "school startup"),
-        "multi-school professional": ("school partnerships", "school network", "multiple schools", "schools across"),
+        "School leadership": ("school principal", "school trustee", "former principal", "school director"),
+        "Education advisory": ("school consultant", "education consultant", "education advisor", "education adviser"),
+        "Education entrepreneurship": ("edtech", "education entrepreneur", "education startup", "school startup"),
+        "Multi-school relationships": ("school partnerships", "school network", "multiple schools", "schools across"),
     }
     return [label for label, phrases in terms.items() if any(term in low for term in phrases)]
 
 
 def _profile_category(indicator_text):
     value = _clean(indicator_text).lower()
-    allowed = set(PERSONA_TO_INDICATOR.values())
-    return value if value in allowed else "none"
+    legacy = {
+        "school leadership": "School leadership",
+        "education advisory": "Education advisory",
+        "education entrepreneurship": "Education entrepreneurship",
+        "multi-school relationships": "Multi-school relationships",
+    }
+    return legacy.get(value, "Other / unclassified")
 
 
 def _minmax(values):
