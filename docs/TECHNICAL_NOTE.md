@@ -139,3 +139,51 @@ The collected comments represent visible information supplied for this MVP. The 
 The input `collection_notes` metadata records the source, date qualification, completeness statement and excluded records. JSON export preserves this metadata for review and traceability.
 
 The current dataset is user-supplied manual data. It is not the result of automated LinkedIn discovery or scraping. The application does not independently verify the authenticity or authorisation of supplied records.
+
+## 11. Third-party provider assessment (2026-12-04)
+
+A preliminary documentation review was performed before selecting any LinkedIn data provider. No provider has been approved or integrated.
+
+### Nexscope
+
+Its published LinkedIn Search Posts operation searches public posts by keyword using Google Search indexing and then retrieves public LinkedIn pages. The documentation explicitly describes results as best-effort rather than complete LinkedIn-native search. Comment data is limited to LinkedIn's public preview; comment pagination and a complete comment list are not available. This does not satisfy the assignment's requirement to identify all commenters on the selected posts.
+
+References:
+- https://learn.nexscope.ai/social/
+- https://www.nexscope.ai/api-docs/social-linkedin-post
+
+### Woodpecker
+
+Its documented API accepts up to 100 already-known LinkedIn post URLs and can asynchronously collect profiles and comment text from comments and/or reactions. It does not document phrase-based post discovery. Its documentation also says collected lists are available in the Woodpecker application and are not exposed as a separate public API resource. This may help with a manually sourced post URL workflow, but it is not an end-to-end provider connector for the assignment.
+
+References:
+- https://developers.woodpecker.co/docs/linkedin/overview/
+- https://developers.woodpecker.co/docs/linkedin/collecting-profiles/post-collect-profiles/
+
+### Bright Data
+
+Its LinkedIn collection page advertises proxy rotation and CAPTCHA/anti-bot bypass. This project will not implement or recommend a workflow that relies on bypassing platform access controls or anti-bot protections. A vendor's statement that data is public or compliant is not, by itself, independent proof that a particular use is authorised.
+
+Reference:
+- https://brightdata.com/solutions/data-collection/linkedin
+
+### Selection decision
+
+No third-party connector will be added until the provider supplies written answers and contractual evidence covering:
+- lawful and authorised source/collection method for the exact LinkedIn data;
+- permission to process, retain and export post, comment and profile data for this assignment's purpose;
+- keyword-based discovery of five recent posts;
+- coverage and pagination for all commenters on each post;
+- profile URLs and post-to-comment traceability;
+- retention, deletion, privacy and geographic processing terms;
+- API access, pricing, rate limits and data completeness guarantees/limitations.
+
+LinkedIn's own API terms and restricted-use guidance must also be checked for the intended use. Official LinkedIn member data is restricted from sales/prospecting use cases and may not be exported or transferred as a prospect list. The project's school-influencer discovery use case must not assume official API approval or permitted use without written confirmation.
+
+References:
+- https://learn.microsoft.com/en-us/linkedin/marketing/restricted-use-cases
+- https://developer.linkedin.com/legal
+
+### Current implementation decision
+
+Continue with the existing authorised/user-supplied JSON ingestion workflow and clearly labelled synthetic fixture. Do not add scraping, login automation, CAPTCHA or anti-bot bypass, or an unverified third-party data feed. This preserves the working MVP while keeping the live-data limitation explicit.
