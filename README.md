@@ -1,19 +1,12 @@
-# LinkedIn School Influencer Discovery Tool
+# SchoolIntel — LinkedIn School Influencer Discovery Tool
 
-A compact, local-first MVP for the supplied-data stages of the six-stage workflow: phrase input, five-post dataset ingestion, commenter deduplication, embedding-based professional-context analysis, ranking/explanations, and CSV/JSON export.
+A Streamlit MVP that analyses five **supplied** post records and their supplied commenters, deduplicates profiles by profile URL, compares professional evidence with school-network target personas, ranks the supplied profiles and exports traceable results.
 
-## Final-round data requirement — important
+> **Data access notice:** This tool analyses supplied JSON only. It does not search LinkedIn, scrape posts, retrieve comments live or automate LinkedIn login. Comment completeness and source authorisation are not independently verified. Synthetic records are development-only and must never be presented as real LinkedIn data.
 
-The final-round instruction asks for real LinkedIn data. This repository does **not** implement live LinkedIn post discovery or live comment retrieval. The app analyses supplied JSON only. The synthetic fixture is for software testing and must not be presented as real data. Do not claim the current MVP satisfies the real-data collection requirement.
-
-## Data access — important
-
-This project **does not scrape LinkedIn** and does not automate login, bypass CAPTCHA, evade rate limits, or circumvent access controls. LinkedIn does not provide the public phrase-based post-search/comment-retrieval API described in the assignment. The MVP therefore accepts JSON uploaded by a user. Uploading a file does not independently establish that its source, authenticity, permissions or completeness are verified. The included five-post fixture is explicitly synthetic; its `example.invalid` URLs are non-working placeholders, not fabricated real profiles. The current manually supplied dataset contains five posts and four unique commenter profiles with profile URLs. Three unresolved records are documented separately and excluded from AI ranking. A genuine five-post run requires an authorised source dataset.
-
-## Quick start (Windows PowerShell)
+## Setup (Windows PowerShell)
 
 ```powershell
-cd path\to\edxso-school-influencer-discovery
 py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -22,33 +15,49 @@ pytest -q
 streamlit run app.py
 ```
 
-Open the local URL printed by Streamlit (normally `http://localhost:8501`). First model use downloads `sentence-transformers/all-MiniLM-L6-v2`; set `EMBEDDING_MODEL` to a locally cached compatible sentence-transformers model if needed.
+Open the local URL printed by Streamlit. First inference may download `sentence-transformers/all-MiniLM-L6-v2`. Set `EMBEDDING_MODEL` to another compatible local Sentence Transformers model if needed.
 
-## Use real authorised records
+## Input JSON schema
 
-Choose **Upload JSON dataset** and upload a file matching [`docs/DATA_SCHEMA.md`](docs/DATA_SCHEMA.md). Exactly five post records are required. Profile URLs are deduplicated; source post URLs are retained per commenter. Missing role, organisation, location or bio fields remain blank.
+Root object: `posts` array containing exactly five post records; optional `collection_notes` metadata.
 
-## AI ranking
+Post: `post_url`, `author`, `date` (ISO-8601), `snippet` (required); `commenters` array (optional, may be empty).
 
-The app encodes the search phrase and each available professional profile description with Sentence Transformers (`all-MiniLM-L6-v2`) and ranks by cosine similarity. Profiles with no professional-context text are retained for traceability but receive no numeric score and appear after scorable profiles. The average relevance KPI excludes unscored profiles. School-ecosystem indicator flags (leadership, advisory, entrepreneurship, multi-school relationships) are shown separately as transparent evidence cues; they do not replace semantic ranking. Explanations expose the similarity estimate and any detected indicators. Scores are not probabilities, identity verification or claims of buying intent.
+Commenter: `profile_url` (needed for deduplication/linking); optional `name`, `role`, `organisation`, `location`, `bio`, `comment_text`. Missing optional fields remain blank. Missing profile URLs are warned about and excluded. Same profile URLs are deduplicated while retaining all associated post URLs. See [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md).
+
+## Ranking formula
+
+Model: `sentence-transformers/all-MiniLM-L6-v2`. Each supplied profile context (headline/name, role, organisation, location, bio and comment text) is embedded and compared against eight target personas: consultant, former principal, director, owner, trustee, edu-entrepreneur, multi-school professional and school decision-maker connection. The best persona similarity is used. Comment text is separately compared with the search phrase where supplied; otherwise profile context is the documented fallback. Activity is the number of supplied posts commented on, normalised by the dataset maximum.
+
+```python
+raw_score = (
+    0.70 * best_persona_similarity
+    + 0.20 * comment_phrase_similarity
+    + 0.10 * (commented_post_count / max_commented_post_count)
+)
+final_score = 100 * (raw_score - dataset_min) / (dataset_max - dataset_min)
+```
+
+Equal raw scores map to 0.0 for every profile. Displayed scores are relative estimates, not probabilities. They depend on the supplied dataset. Persona confidence bands are heuristic similarity bands, not calibrated probabilities or verified credentials.
+
+## Exports
+
+CSV contains one row per commenter/post pair with columns: `post_url, post_author, post_date, commenter_name, commenter_url, role, organisation, location, persona, score, rank, explanation`. JSON contains nested posts with linked commenters and a separately sorted `ranked_commenters` array. CSV values are spreadsheet-formula sanitised.
 
 ## Architecture
 
-- `app.py`: Streamlit UI and CSV/JSON download.
-- `discovery.py`: ingestion, validation, profile deduplication, traceability, embeddings and ranking.
-- `data/sample_dataset.json`: labelled synthetic fixture only.
-- `tests/`: automated tests using a deterministic test encoder; production inference uses Sentence Transformers.
-- `docs/DATA_SCHEMA.md`: provider/manual input contract.
-- `docs/TECHNICAL_NOTE.md`: architecture, method, access constraints and limitations.
-- `docs/DEMO_SCRIPT.md`: 5–10 minute demo walkthrough.
+- `app.py`: Streamlit UI, warnings, ranked table, profile detail, post list, exports.
+- `connectors/json_connector.py`: JSON parsing and validation.
+- `discovery.py`: deduplication, persona embeddings, scoring and explanations.
+- `services/discovery_service.py`: orchestration.
+- `services/export_service.py`: linked CSV/JSON exports.
+- `tests/`: deterministic unit tests.
 
-## Privacy and production notes
+## Limitations
 
-Store only fields needed for the outreach purpose. Establish lawful basis, consent/notice, access controls, retention/deletion schedule and provider contractual permissions before production use. The local MVP does not persist uploaded datasets to an application database. For production phrase discovery, connect only an official permitted API or licensed compliant provider using its documented terms and credentials.
+1. Analyses supplied data only; does not search LinkedIn or discover posts.
+2. Comment completeness is not verified. Empty posts and missing commenter URLs are warned about; un-linkable records are excluded.
+3. Scores and persona classifications are estimates, not probabilities or proof of credentials, role or decision-making authority.
+4. Compliant production retrieval requires an official LinkedIn API where the intended use is permitted, or a licensed data provider with documented rights, coverage, pagination, retention and export permissions. No login automation, scraping, CAPTCHA bypass, rate-limit evasion or access-control circumvention.
 
-## Current limitations
-
-- No LinkedIn provider/API credentials were supplied; genuine live post discovery and complete live commenter extraction are therefore not enabled.
-- The app validates five supplied posts but cannot independently establish that they are the five most recent or that the supplied commenter lists are complete.
-- The sample fixture is not evidence of real LinkedIn data or live-source accuracy.
-- The embedding model must be downloaded once or made available locally. The tested environment uses Python 3.13.5.
+The included fixture is synthetic and uses reserved `.invalid` URLs. It is development-only and is not real LinkedIn data.
