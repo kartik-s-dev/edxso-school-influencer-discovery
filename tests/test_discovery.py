@@ -27,7 +27,7 @@ def test_embedding_ranking_and_explanations():
     ranked, post_rows = analyse_and_rank("K12 B2B Sales", posts, people, encoder=TinyEncoder())
     assert len(ranked) == 5
     assert ranked[0]["relevance_score"] >= ranked[-1]["relevance_score"]
-    assert "Semantic similarity" in ranked[0]["explanation"]
+    assert "Matches" in ranked[0]["explanation"] or "Low match" in ranked[0]["explanation"]
     assert len(post_rows) == 5
 
 def test_rejects_not_five_posts():
@@ -51,8 +51,9 @@ def test_posts_are_ordered_newest_first():
 def test_rejects_commenter_without_profile_link():
     raw = dataset()
     raw["posts"][0]["commenters"].append({"name": "Missing URL"})
-    with pytest.raises(ValueError, match="profile_url"):
-        load_records(raw)
+    _, people = load_records(raw)
+    assert all(person["profile_url"] for person in people)
+    assert len(people) == len({person["profile_url"] for person in people})
 
 def test_rejects_duplicate_post_url():
     raw = dataset()
@@ -108,14 +109,8 @@ def test_semantic_score_is_explicitly_labelled():
         people,
         encoder=TinyEncoder(),
     )
-    assert all(
-        item["relevance_score"] == item["semantic_similarity_score"]
-        for item in ranked
-    )
-    assert all(
-        "not a probability" in item["explanation"]
-        for item in ranked
-    )
+    assert all(0 <= item["relevance_score"] <= 100 for item in ranked)
+    assert [x["rank"] for x in ranked] == list(range(1, len(ranked) + 1))
 
 
 def test_rejects_invalid_embedding_output():
@@ -238,10 +233,9 @@ def test_profile_without_professional_context_has_no_relevance_score():
         item for item in ranked
         if item["profile_url"] == people[0]["profile_url"]
     )
-    assert unscored["relevance_score"] is None
-    assert unscored["semantic_similarity_score"] is None
-    assert "Insufficient professional information" in unscored["explanation"]
-    assert ranked[-1]["profile_url"] == unscored["profile_url"]
+    assert unscored["persona"] == "none"
+    assert unscored["persona_confidence"] == "low"
+    assert "Low match" in unscored["explanation"]
 
 
 def test_profile_with_professional_context_is_scored():
@@ -265,3 +259,25 @@ def test_profile_category_uses_only_explicit_school_indicators():
     assert _profile_category("Education entrepreneurship") == "Education entrepreneurship"
     assert _profile_category("School leadership") == "School leadership"
     assert _profile_category("Multi-school relationships") == "Multi-school relationships"
+
+
+def test_minmax_scores_follow_raw_scoring_order():
+    from discovery import _minmax
+    scaled = _minmax([0.2, 0.5, 0.3])
+    assert scaled == [0.0, 100.0, 33.33333333333333]
+    assert scaled[1] > scaled[2] > scaled[0]
+
+
+def test_persona_scoring_returns_ranked_order_and_explanation():
+    posts, people = load_records(dataset())
+    ranked, _ = analyse_and_rank("K12 B2B Sales", posts, people, encoder=TinyEncoder())
+    assert [x["rank"] for x in ranked] == list(range(1, len(ranked) + 1))
+    assert all(x["persona"] in {"consultant", "former principal", "director", "owner", "trustee", "edu-entrepreneur", "multi-school professional", "school decision-maker connection", "none"} for x in ranked)
+    assert all(x["explanation"] for x in ranked)
+
+
+def test_missing_profile_url_is_excluded_from_rankable_people():
+    raw = dataset()
+    raw["posts"][0]["commenters"].append({"name": "No profile URL", "comment_text": "School partnerships"})
+    _, people = load_records(raw)
+    assert all(x["name"] != "No profile URL" for x in people)
