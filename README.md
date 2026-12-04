@@ -26,7 +26,7 @@ Choose **Upload authorised JSON dataset** and upload a file matching [`docs/DATA
 
 ## AI ranking
 
-The app encodes the search phrase and each available professional profile description with Sentence Transformers (`all-MiniLM-L6-v2`) and ranks by cosine similarity. School-ecosystem indicator flags (leadership, advisory, entrepreneurship, multi-school relationships) are shown separately as transparent evidence cues; they do not replace semantic ranking. Explanations expose the similarity score and any detected indicators. This is a relevance estimate, not identity verification or a claim of buying intent.
+The app encodes the search phrase and each available professional profile description with Sentence Transformers (`all-MiniLM-L6-v2`) and ranks by cosine similarity. Profiles with no professional-context text are retained for traceability but receive no numeric score and appear after scorable profiles. The average relevance KPI excludes unscored profiles. School-ecosystem indicator flags (leadership, advisory, entrepreneurship, multi-school relationships) are shown separately as transparent evidence cues; they do not replace semantic ranking. Explanations expose the similarity estimate and any detected indicators. Scores are not probabilities, identity verification or claims of buying intent.
 
 ## Architecture
 
