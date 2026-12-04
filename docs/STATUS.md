@@ -4,7 +4,7 @@ Updated: 2026-12-04 (final package review)
 
 ## Latest verified evidence
 
-- Latest verification (2026-12-04): current local commit 4350d0344da099db281e5a114ff22ecaf23c9c8a; fresh local test run: 38 passed in 2.58 seconds; pip check reported no broken requirements; git diff --check returned no errors; working tree was clean before this documentation update. Remote alignment and deployed commit identity must be checked separately.
+- Latest code verification (2026-12-04) was run on source revision 4350d0344da099db281e5a114ff22ecaf23c9c8a: 38 tests passed in 2.58 seconds; pip check reported no broken requirements; git diff --check returned no errors. The subsequent documentation-only commit is 3854a45; local master and origin/master were confirmed aligned at that commit with a clean working tree. The exact Streamlit Cloud deployed commit identity remains unverified.
 - `pip check` reported no broken requirements.
 - `git diff --check` returned no errors.
 - `git status --short` was blank after the pull, indicating a clean working tree.
