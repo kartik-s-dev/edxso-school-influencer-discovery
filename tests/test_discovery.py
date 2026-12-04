@@ -215,3 +215,42 @@ def test_synthetic_fixture_includes_explicit_collection_notes():
     assert "synthetic" in notes["completeness"].lower()
     assert notes["excluded_records"] == []
 
+
+
+def test_profile_without_professional_context_has_no_relevance_score():
+    posts, people = load_records(dataset())
+    people[0].update({
+        "name": "",
+        "role": "",
+        "organisation": "",
+        "location": "",
+        "bio": "",
+    })
+
+    ranked, _ = analyse_and_rank(
+        "K12 B2B Sales",
+        posts,
+        people,
+        encoder=TinyEncoder(),
+    )
+
+    unscored = next(
+        item for item in ranked
+        if item["profile_url"] == people[0]["profile_url"]
+    )
+    assert unscored["relevance_score"] is None
+    assert unscored["semantic_similarity_score"] is None
+    assert "Insufficient professional information" in unscored["explanation"]
+    assert ranked[-1]["profile_url"] == unscored["profile_url"]
+
+
+def test_profile_with_professional_context_is_scored():
+    posts, people = load_records(dataset())
+    ranked, _ = analyse_and_rank(
+        "K12 B2B Sales",
+        posts,
+        people,
+        encoder=TinyEncoder(),
+    )
+
+    assert all(item["semantic_similarity_score"] is not None for item in ranked)
