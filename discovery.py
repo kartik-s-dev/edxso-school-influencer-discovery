@@ -257,6 +257,15 @@ def _indicators(text):
     ]
 
 
+def _profile_category(indicator_text):
+    """Return a conservative UI category based only on explicit school indicators."""
+    indicators = {item.strip() for item in _clean(indicator_text).split(";") if item.strip()}
+    for label in ("School leadership", "Education advisory", "Education entrepreneurship", "Multi-school relationships"):
+        if label in indicators:
+            return label
+    return "Other / unclassified"
+
+
 def analyse_and_rank(phrase, posts, commenters, encoder=None):
     """Rank supplied commenter profiles using sentence-embedding similarity."""
     phrase = _clean(phrase)
