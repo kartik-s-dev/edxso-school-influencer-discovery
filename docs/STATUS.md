@@ -1,6 +1,6 @@
 # Live Assignment Status
 
-Updated: 2026-12-04
+Updated: 2026-12-04 (final package review)
 
 ## Latest verified evidence
 
@@ -11,6 +11,11 @@ Updated: 2026-12-04
 - Deployed synthetic-fixture CSV was downloaded and parsed with PowerShell: 5 rows and 10 columns. All five rows contained an explanation and post traceability.
 - Deployed synthetic-fixture JSON was downloaded and parsed as UTF-8: phrase K12 B2B Sales, 5 posts, 5 commenters. All five commenters had profile URLs and traceability URLs matching the supplied post URLs.
 - PowerShell initially displayed the em dash incorrectly; after setting the console to UTF-8, the source label displayed correctly. No application-code encoding change was required.
+
+- Fresh isolated environment acceptance: user created `.venv-acceptance` with Python 3.13, installed all dependencies from `requirements.txt`, `pip check` reported no broken requirements, and `pytest -q` reported **38 passed in 11.02 seconds**.
+- Deployed interactive app: user confirmed all five browser checks passed — page loads, synthetic dataset selection works, ranking runs for `K12 B2B Sales`, five posts/five synthetic commenters render, and both CSV and JSON downloads work.
+- The live app URL and both `/_stcore/health` and `/_stcore/host-config` returned HTTP 200 in a PowerShell request. However, both `/_stcore` paths returned HTML rather than a health/config payload, so those endpoint checks are inconclusive and are not counted as health-endpoint verification.
+- GitHub master and local HEAD were both reported as `aa5ae43f00ebf97bf94996ec1ad93b8ee1133da0`. This confirms repository alignment, but does not independently prove which commit Streamlit Cloud has deployed.
 
 ## Requirement status
 
@@ -28,14 +33,14 @@ Updated: 2026-12-04
 | Explanations | Verified | Similarity estimates and indicators are explained; profiles without professional-context evidence receive no numeric score. |
 | CSV export | Verified in live app | Downloaded file parsed and structurally checked as above. |
 | JSON export | Verified in live app | Downloaded file parsed and structurally checked as above. |
-| Automated tests | Verified | 38 passed in 3.19 seconds, user-reported. |
+| Automated tests | Verified | 38 passed in 3.19 seconds in the working environment; separately 38 passed in 11.02 seconds in a fresh isolated environment, user-reported. |
 | Upload validation | Verified in code/tests | JSON upload is capped at 10 MB. |
 | CSV formula safety | Verified in code/tests | Formula-like untrusted text is neutralised. |
 | Local setup instructions | Present | README documents Windows PowerShell setup. |
 | GitHub repository | Present | https://github.com/kartik-s-dev/edxso-school-influencer-discovery |
 | Technical note | Present | Architecture, data access, AI method, ranking, limitations, privacy and setup documented. |
 | Demo script | Present | Seven-minute walkthrough documented; screen recording not confirmed. |
-| Deployment | Previously verified | https://edxso-influencer-discovery.streamlit.app/; exact deployed commit not independently checked in this audit. |
+| Deployment | User-verified functional | User confirmed page load, dataset selection, ranking, five-post/five-commenter display and CSV/JSON downloads. Exact deployed commit is still not independently verified. |
 
 ## Data limitations
 
@@ -71,10 +76,10 @@ Sources reviewed:
 1. **Live data integration feasibility:** assessed above. No compliant end-to-end provider is currently approved; keep this blocked unless written provider evidence and user-authorised credentials become available. Do not claim live discovery is implemented.
 2. **Live LinkedIn phrase-based post discovery:** not implemented; blocked on an approved data source/provider.
 3. **Live commenter retrieval and all-commenter coverage:** not implemented; blocked on an approved source that documents complete retrieval and API access.
-4. Run a clean-environment installation and acceptance test from the exact final repository commit.
-5. Verify the deployed Streamlit app corresponds to the final repository commit.
-6. Review and finalise the submission package (repository, deployed URL, README, technical note, limitations and setup instructions).
-7. Record the 5–10 minute demo **last**, after the preceding checks are complete. The recording must clearly identify synthetic/manual data and must not imply live LinkedIn retrieval.
+4. **Clean-environment installation and tests:** complete for the current pulled commit; rerun only if source code changes.
+5. **Interactive deployment smoke test:** user-confirmed all five key app functions work. Exact Streamlit Cloud commit identity remains unverified; HTTP 200 and matching local/GitHub HEAD alone do not prove the deployed revision.
+6. **Submission package audit:** documentation files are present and internally disclose the live-data limitation. Final consistency/content audit and repository metadata check remain.
+7. Record the 5–10 minute demo **last**, after the remaining package checks. The recording must clearly identify synthetic/manual data and must not imply live LinkedIn retrieval.
 
 ## Honest completion statement
 
