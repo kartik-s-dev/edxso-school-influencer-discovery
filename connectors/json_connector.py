@@ -7,6 +7,8 @@ from typing import Any
 from connectors.base import DatasetResult
 from discovery import load_records, validate_records
 
+MAX_JSON_BYTES = 10 * 1024 * 1024
+
 
 class JsonDataConnector:
     """Adapter for authorised or synthetic JSON datasets."""
@@ -19,6 +21,9 @@ class JsonDataConnector:
     def load(self, payload: bytes) -> DatasetResult:
         if not isinstance(payload, bytes) or not payload:
             raise ValueError("JSON dataset must contain non-empty bytes")
+
+        if len(payload) > MAX_JSON_BYTES:
+            raise ValueError("JSON dataset exceeds the 10 MB upload limit")
 
         try:
             raw: dict[str, Any] = json.loads(

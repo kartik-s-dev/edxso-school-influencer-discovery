@@ -56,3 +56,9 @@ def test_rejects_blank_source_label():
 def test_rejects_non_string_source_label():
     with pytest.raises(ValueError, match="source_label"):
         JsonDataConnector(None)
+
+
+def test_rejects_payload_over_10_mb():
+    oversized = b" " * (10 * 1024 * 1024 + 1)
+    with pytest.raises(ValueError, match="10 MB upload limit"):
+        JsonDataConnector("Test").load(oversized)

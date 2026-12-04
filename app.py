@@ -8,6 +8,7 @@ import streamlit as st
 
 from connectors.json_connector import JsonDataConnector
 from services.discovery_service import run_discovery
+from services.export_service import sanitise_csv_dataframe
 
 ROOT = Path(__file__).parent
 
@@ -40,7 +41,7 @@ source = st.radio(
 )
 
 upload = (
-    st.file_uploader("Upload JSON", type=["json"])
+    st.file_uploader("Upload JSON", type=["json"], max_upload_size=10)
     if source.startswith("Upload")
     else None
 )
@@ -157,7 +158,7 @@ if "result" in st.session_state:
         st.subheader("3 · Export")
 
         csv_bytes = (
-            pd.DataFrame(display)
+            sanitise_csv_dataframe(pd.DataFrame(display))
             .to_csv(index=False)
             .encode("utf-8-sig")
         )
