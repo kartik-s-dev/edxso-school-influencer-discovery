@@ -41,3 +41,22 @@ def test_preserves_non_string_values():
     result = sanitise_csv_dataframe(frame)
 
     assert result.iloc[0, 0] == 12.5
+
+
+def test_linked_csv_has_required_columns_and_one_row_per_post_edge():
+    from services.export_service import CSV_COLUMNS, build_linked_exports
+    posts = [{"post_url":"https://example.com/p1","author":"Author","date":"2026-01-01","snippet":"Post"}]
+    ranked = [{"name":"Person","profile_url":"https://example.com/u1","current_role":"Role","organisation":"Org","location":"","persona":"consultant","relevance_score":50,"rank":1,"explanation":"Evidence","commented_on_posts":["https://example.com/p1"]}]
+    frame, nested = build_linked_exports(posts, ranked)
+    assert list(frame.columns) == CSV_COLUMNS
+    assert len(frame) == 1
+    assert nested[0]["commenters"][0]["profile_url"] == "https://example.com/u1"
+
+
+def test_linked_export_preserves_each_commenter_post_edge():
+    from services.export_service import build_linked_exports
+    posts = [{"post_url":f"https://example.com/p{i}","author":"A","date":"2026-01-01","snippet":"S"} for i in (1,2)]
+    ranked = [{"name":"P","profile_url":"https://example.com/u","commented_on_posts":[p["post_url"] for p in posts],"relevance_score":20,"rank":1}]
+    frame, nested = build_linked_exports(posts, ranked)
+    assert len(frame) == 2
+    assert [len(p["commenters"]) for p in nested] == [1,1]
