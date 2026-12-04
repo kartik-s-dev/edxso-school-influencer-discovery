@@ -61,7 +61,11 @@ try:
     for i, post in enumerate(raw.get("posts", []), 1):
         comments = post.get("commenters", []) if isinstance(post, dict) else []
         if not comments:
-            st.warning(f"Post {i}: zero commenters supplied. This may indicate incomplete source data.")
+            note = str(post.get("collection_note", "")).strip()
+            if note:
+                st.info(f"Post {i}: {note}")
+            else:
+                st.warning(f"Post {i}: zero commenters supplied and no collection_note was provided.")
         for j, person in enumerate(comments, 1):
             if isinstance(person, dict) and not str(person.get("profile_url", "")).strip():
                 st.warning(f"Post {i}, commenter {j}: profile URL missing; this record cannot be deduplicated or ranked.")
@@ -75,7 +79,7 @@ if st.button("✦ Run analysis", type="primary", disabled=not phrase.strip()):
         try:
             result = run_discovery(payload, source_label, phrase.strip())
             st.session_state["schoolintel_result"] = {
-                "ranked": result.ranked_commenters, "posts": result.post_rows,
+                "ranked": result.ranked_commenters, "unranked": result.unranked_commenters, "posts": result.post_rows,
                 "source": result.source_label, "notes": raw.get("collection_notes", {}),
                 "phrase": phrase.strip(),
             }
@@ -89,13 +93,13 @@ if "schoolintel_result" not in st.session_state:
     st.stop()
 
 result = st.session_state["schoolintel_result"]
-ranked, posts = result["ranked"], result["posts"]
+ranked, unranked, posts = result["ranked"], result.get("unranked", []), result["posts"]
 st.markdown("<div class='eyebrow'>RESULTS FROM LOADED DATA</div>", unsafe_allow_html=True)
 m1,m2,m3,m4 = st.columns(4)
 m1.metric("Supplied posts", len(posts))
 m2.metric("Unique profiles", len(ranked))
 m3.metric("Persona matches", sum(x["persona"] != "none" for x in ranked))
-m4.metric("Average relative score", f"{sum(x['relevance_score'] for x in ranked)/len(ranked):.1f}/100" if ranked else "N/A")
+m4.metric("Average score estimate", f"{sum(x['relevance_score'] for x in ranked)/len(ranked):.1f}/100" if ranked else "N/A")
 
 st.markdown("### Ranked commenters")
 table_rows = [{
@@ -109,7 +113,7 @@ st.dataframe(pd.DataFrame(table_rows), use_container_width=True, hide_index=True
     "Profile link": st.column_config.LinkColumn("Profile link", display_text="Open profile"),
     "Score": st.column_config.ProgressColumn("Score", min_value=0, max_value=100, format="%.1f"),
 })
-st.caption("The min-max score is relative to this uploaded dataset. It is an estimate, not a probability, and changes when the dataset changes.")
+st.caption("Scores use an absolute 0–100 estimate for datasets under 30 profiles; they are not probabilities or verified credentials.")
 
 st.markdown("### Profile detail")
 if ranked:
@@ -130,6 +134,15 @@ if ranked:
             st.markdown(f"- [Open source post]({url})")
         st.markdown(f"[Open LinkedIn profile ↗]({selected['profile_url']})")
 
+st.markdown("### Unranked (missing profile URL)")
+if unranked:
+    st.dataframe(pd.DataFrame([{
+        "Name": x.get("name", ""), "Headline": x.get("headline", ""), "Role": x.get("role", ""),
+        "Organisation": x.get("organisation", ""), "Location": x.get("location", ""),
+        "Comment": x.get("comment_text", ""), "Reason": "Missing profile URL — not deduplicated or ranked",
+    } for x in unranked]), use_container_width=True, hide_index=True)
+else:
+    st.caption("No commenters with missing profile URLs.")
 st.markdown("### Supplied posts")
 for i, post in enumerate(posts, 1):
     with st.container(border=True):
@@ -139,8 +152,8 @@ for i, post in enumerate(posts, 1):
         st.markdown(f"[Open post ↗]({post['post_url']})")
 
 st.markdown("### Export centre")
-csv_frame, nested_posts = build_linked_exports(posts, ranked)
-json_payload = build_ranked_json(result["phrase"], result["source"], posts, ranked, result["notes"])
+csv_frame, nested_posts = build_linked_exports(posts, ranked, unranked)
+json_payload = build_ranked_json(result["phrase"], result["source"], posts, ranked, result["notes"], unranked)
 c1,c2 = st.columns(2)
 with c1:
     st.download_button("Download commenter–post CSV", sanitise_csv_dataframe(csv_frame).to_csv(index=False).encode("utf-8-sig"), "schoolintel_commenter_post_pairs.csv", "text/csv", use_container_width=True)
