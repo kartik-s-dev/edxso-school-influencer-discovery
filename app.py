@@ -263,10 +263,12 @@ if run_clicked:
 if "result" in st.session_state:
     ranked, post_rows, display, used_phrase, label = st.session_state["result"]
     school_indicator_count = sum(bool(row.get("school_ecosystem_indicators")) for row in display)
-    avg_score = (
-        sum(float(row.get("relevance_score", 0) or 0) for row in display) / len(display)
-        if display else 0
-    )
+    scored_values = [
+        float(row["relevance_score"])
+        for row in display
+        if row.get("relevance_score") is not None
+    ]
+    avg_score = sum(scored_values) / len(scored_values) if scored_values else None
 
     st.markdown('<div class="section-eyebrow">LIVE ANALYSIS RESULTS</div>', unsafe_allow_html=True)
     st.subheader("Your discovery snapshot")
@@ -274,7 +276,7 @@ if "result" in st.session_state:
     m1.metric("Supplied posts", len(post_rows), help="Posts loaded from the selected dataset.")
     m2.metric("Unique commenters", len(display), help="Profiles deduplicated by profile URL.")
     m3.metric("School indicators", school_indicator_count, help="Profiles with one or more supplied-text evidence cues.")
-    m4.metric("Average relevance", f"{avg_score:.1f}/100", help="Mean semantic relevance estimate; not a probability.")
+    m4.metric("Average relevance", f"{avg_score:.1f}/100" if avg_score is not None else "N/A", help=f"Mean semantic similarity estimate across {len(scored_values)} profiles with professional context; not a probability.")
 
     st.markdown('<div class="section-eyebrow">SOURCE MATERIAL</div>', unsafe_allow_html=True)
     st.subheader("Supplied posts")
