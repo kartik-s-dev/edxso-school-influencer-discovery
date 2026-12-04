@@ -23,7 +23,7 @@ Root object: `posts` array containing exactly five post records; optional `colle
 
 Post: `post_url`, `author`, `date` (ISO-8601), `snippet` (required); `commenters` array (optional, may be empty).
 
-Commenter: `profile_url` (needed for deduplication/linking); optional `name`, `role`, `organisation`, `location`, `bio`, `comment_text`. Missing optional fields remain blank. Missing profile URLs are warned about and excluded. Same profile URLs are deduplicated while retaining all associated post URLs. See [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md).
+Commenter: `profile_url` is optional; optional fields include `name`, `headline`, `role`, `organisation`, `location`, `bio`, `comment_text`. Blank profile URLs are retained per post in nested JSON and CSV, never merged or ranked, and shown in a separate UI table. Valid profile URLs are deduplicated while retaining post traceability. Posts may include `collection_note`. See [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md).
 
 ## Ranking formula
 
@@ -31,18 +31,17 @@ Model: `sentence-transformers/all-MiniLM-L6-v2`. Each supplied profile context (
 
 ```python
 raw_score = (
-    0.70 * best_persona_similarity
-    + 0.20 * comment_phrase_similarity
-    + 0.10 * (commented_post_count / max_commented_post_count)
+    clip((best_persona_similarity - 0.10) / 0.50, 0, 1) * 90
+    + min(10, 10 * activity_norm) if best_persona_similarity >= 0.22
 )
-final_score = 100 * (raw_score - dataset_min) / (dataset_max - dataset_min)
+final_score = raw_score  # for fewer than 30 profiles
 ```
 
 Equal raw scores map to 0.0 for every profile. Displayed scores are relative estimates, not probabilities. They depend on the supplied dataset. Persona confidence bands are heuristic similarity bands, not calibrated probabilities or verified credentials.
 
 ## Exports
 
-CSV contains one row per commenter/post pair with columns: `post_url, post_author, post_date, commenter_name, commenter_url, role, organisation, location, persona, score, rank, explanation`. JSON contains nested posts with linked commenters and a separately sorted `ranked_commenters` array. CSV values are spreadsheet-formula sanitised.
+CSV contains one row per commenter/post pair with columns: `post_url, post_author, post_date, commenter_name, commenter_url, role, organisation, location, persona, confidence, score, rank, explanation`. JSON contains nested posts with linked commenters and a separately sorted `ranked_commenters` array. CSV values are spreadsheet-formula sanitised.
 
 ## Architecture
 
@@ -56,7 +55,7 @@ CSV contains one row per commenter/post pair with columns: `post_url, post_autho
 ## Limitations
 
 1. Analyses supplied data only; does not search LinkedIn or discover posts.
-2. Comment completeness is not verified. Empty posts and missing commenter URLs are warned about; un-linkable records are excluded.
+2. Comment completeness is not verified; collection_note is shown as information when supplied. Empty posts without a collection_note are warned about; blank-profile commenters are retained but unranked and never deduplicated.
 3. Scores and persona classifications are estimates, not probabilities or proof of credentials, role or decision-making authority.
 4. Compliant production retrieval requires an official LinkedIn API where the intended use is permitted, or a licensed data provider with documented rights, coverage, pagination, retention and export permissions. No login automation, scraping, CAPTCHA bypass, rate-limit evasion or access-control circumvention.
 
