@@ -1,21 +1,24 @@
 # Live Assignment Status
 
-Updated: 2026-12-04 (final package review)
+Updated: 2026-12-04 (feature-branch verification; category fix included)
 
 ## Latest verified evidence
 
-- Latest local verification (2026-12-04) was run on source revision 46b9347: 38 tests passed in 2.27 seconds; pip check reported no broken requirements; local master is aligned with origin/master and the working tree was clean. The exact Streamlit Cloud deployed commit identity remains unverified.
-- `pip check` reported no broken requirements.
-- `git diff --check` returned no errors.
-- `git status --short` was blank after the pull, indicating a clean working tree.
+- Latest user-reported local verification after pulling commit c5473fd: 39 tests passed in 3.64 seconds; `pip check` reported no broken requirements. `py_compile` was included in the requested command sequence, but no separate output was supplied, so syntax-check success is not independently recorded here. The local working tree state and deployed commit identity have not been rechecked for this feature branch.
+- `pip check` reported no broken requirements on the current pulled feature branch.
+- `git diff --check` and working-tree cleanliness have not yet been reverified on this feature branch.
 - Deployed synthetic-fixture CSV was downloaded and parsed with PowerShell: 5 rows and 10 columns. All five rows contained an explanation and post traceability.
 - Deployed synthetic-fixture JSON was downloaded and parsed as UTF-8: phrase K12 B2B Sales, 5 posts, 5 commenters. All five commenters had profile URLs and traceability URLs matching the supplied post URLs.
 - PowerShell initially displayed the em dash incorrectly; after setting the console to UTF-8, the source label displayed correctly. No application-code encoding change was required.
 
-- Earlier acceptance run (historical): 38 tests passed in 11.02 seconds in `.venv-acceptance`. The latest historical acceptance run was 38 passed in 4.04 seconds on commit b1ffd26. A fresh local run on commit 46b9347 passed 38 tests in 2.27 seconds.
+- Earlier acceptance runs (historical): 38 tests passed on earlier revisions. The current feature-branch run after commit c5473fd is 39 passed in 3.64 seconds.
 - Deployed interactive app: user confirmed all five browser checks passed â€” page loads, synthetic dataset selection works, ranking runs for `K12 B2B Sales`, five posts/five synthetic commenters render, and both CSV and JSON downloads work.
 - The live app URL and both `/_stcore/health` and `/_stcore/host-config` returned HTTP 200 in a PowerShell request. However, both `/_stcore` paths returned HTML rather than a health/config payload, so those endpoint checks are inconclusive and are not counted as health-endpoint verification.
 - Earlier repository-alignment check (historical): local and GitHub master were reported at `aa5ae43f00ebf97bf94996ec1ad93b8ee1133da0`. The current local and remote master commit is 46b9347. The exact Streamlit Cloud deployed commit remains unverified.
+
+## Latest feature-branch code change
+
+Commit `c5473fd` adds conservative profile grouping: dashboard categories are assigned only from explicit school-ecosystem indicator labels, not generic words such as `Founder`. A regression test covers generic-founder exclusion and explicit indicator categories. User-reported test run: 39 passed in 3.64 seconds. This verifies the automated suite, not the accuracy of the underlying text indicators on real-world profiles.
 
 ## Requirement status
 
