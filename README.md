@@ -56,7 +56,7 @@ Vendor guardrail: BPO, EdTech, vendor/service-provider and marketing profiles re
 
 Headline parsing: if structured role or organisation fields are blank, the tool extracts a role from the first supplied headline segment and an organisation only from an explicit `at`/`@` phrase or comma-delimited company suffix. It does not complete truncated text or infer an organisation from an industry label.
 
-Confidence: three independent evidence checks are used — persona similarity strictly above 0.22, an education cue in the headline/comment, and a supplied or headline-parsed role/organisation. `high` requires all three; `medium` means one or two; `low` means none. Missing both role and organisation prevents a high-confidence label.
+Confidence: three independent evidence checks are used — target-persona similarity strictly above 0.22 (vendor/service-provider profiles do not count as target-persona matches), an education cue in the headline/comment, and a supplied or headline-parsed role/organisation. `high` requires all three; `medium` means one or two; `low` means none. Missing both role and organisation prevents a high-confidence label.
 
 Displayed scores and persona labels are heuristic estimates, not probabilities or verified credentials.```
 
