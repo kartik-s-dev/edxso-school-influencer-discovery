@@ -301,7 +301,15 @@ class MarkerEncoder:
 
 
 def _single_post():
-    return [{"post_url":"https://example.com/post-1","author":"Supplied author","date":"2026-12-01","snippet":"Supplied post text"}]
+    return [
+        {
+            "post_url": f"https://example.com/post-{index}",
+            "author": "Supplied author",
+            "date": f"2026-12-0{index}",
+            "snippet": "Supplied post text",
+        }
+        for index in range(1, 6)
+    ]
 
 
 def test_small_dataset_uses_fixed_similarity_scale_and_never_zero_for_match():
