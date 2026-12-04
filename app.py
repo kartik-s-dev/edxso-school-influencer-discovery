@@ -43,9 +43,65 @@ st.markdown(
     [data-testid="stMetricValue"] { color:#18243b !important; font-family:'Manrope',sans-serif; font-weight:800; }
     [data-testid="stVerticalBlockBorderWrapper"] { border-color:#e7ebf3 !important; border-radius:16px !important; background:#fff; box-shadow:0 5px 18px rgba(25,39,68,.035); }
     div[data-testid="stExpander"] { border:1px solid var(--line); border-radius:14px; background:#fff; }
-    .stButton>button, .stDownloadButton>button { border-radius:10px; font-weight:700; min-height:2.7rem; border:1px solid #dfe4ee; transition:all .18s ease; }
-    .stButton>button[kind="primary"] { background:linear-gradient(110deg,#5c50dc,#7968f0); border:0; color:white; box-shadow:0 7px 16px rgba(101,88,232,.2); }
-    .stButton>button:hover, .stDownloadButton>button:hover { transform:translateY(-1px); border-color:#a99ff5; box-shadow:0 6px 16px rgba(37,49,80,.09); }
+
+    /* High-contrast controls: explicit foreground/background for Streamlit versions and themes. */
+    [data-testid="stButton"] > button,
+    [data-testid="stDownloadButton"] > button {
+      border-radius:10px !important;
+      font-weight:700 !important;
+      min-height:2.85rem !important;
+      border:1px solid #cbd3e2 !important;
+      background:#ffffff !important;
+      color:#26334b !important;
+      opacity:1 !important;
+      transition:all .18s ease;
+    }
+    [data-testid="stButton"] > button p,
+    [data-testid="stDownloadButton"] > button p,
+    [data-testid="stButton"] > button span,
+    [data-testid="stDownloadButton"] > button span {
+      color:inherit !important;
+      opacity:1 !important;
+      font-weight:700 !important;
+    }
+    [data-testid="stButton"] > button[kind="primary"],
+    [data-testid="stButton"] > button[data-testid="stBaseButton-primary"],
+    [data-testid="stButton"] button[kind="primary"] {
+      background:#5b4bd8 !important;
+      background-image:linear-gradient(110deg,#5143c9 0%,#7161e8 100%) !important;
+      border:1px solid #5143c9 !important;
+      color:#ffffff !important;
+      box-shadow:0 7px 18px rgba(81,67,201,.28) !important;
+    }
+    [data-testid="stButton"] > button[kind="primary"] *,
+    [data-testid="stButton"] > button[data-testid="stBaseButton-primary"] *,
+    [data-testid="stButton"] button[kind="primary"] * {
+      color:#ffffff !important;
+      opacity:1 !important;
+    }
+    [data-testid="stButton"] > button:disabled {
+      background:#e5e7ef !important;
+      border-color:#d6dae5 !important;
+      color:#68738a !important;
+      box-shadow:none !important;
+      opacity:1 !important;
+      cursor:not-allowed !important;
+    }
+    [data-testid="stButton"] > button:disabled *,
+    [data-testid="stButton"] > button:disabled p {
+      color:#68738a !important;
+      opacity:1 !important;
+    }
+    [data-testid="stButton"] > button:hover:not(:disabled),
+    [data-testid="stDownloadButton"] > button:hover {
+      transform:translateY(-1px);
+      border-color:#a99ff5 !important;
+      box-shadow:0 6px 16px rgba(37,49,80,.12) !important;
+    }
+    [data-testid="stButton"] > button[kind="primary"]:hover:not(:disabled) {
+      background:#4638bd !important;
+      background-image:linear-gradient(110deg,#4638bd 0%,#6251dc 100%) !important;
+    }
     [data-testid="stDataFrame"] { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
     input, textarea, [data-baseweb="select"]>div { border-radius:10px !important; }
     .hero { padding:26px 30px; border-radius:20px; background:linear-gradient(115deg,#17233c 0%,#28365b 58%,#5146a8 100%); color:#fff; margin:0 0 22px 0; box-shadow:0 14px 34px rgba(28,39,75,.16); }
