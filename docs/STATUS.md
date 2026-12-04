@@ -15,10 +15,10 @@ Updated: 2026-12-04
 | Profile enrichment | Partial | Supplied name, role, organisation, location and bio are accepted. No automatic external enrichment connector. |
 | AI/ML ranking | Verified | Sentence Transformers embeddings and cosine similarity are implemented. Scores are similarity estimates, not probabilities. |
 | School-ecosystem indicators | Verified | Text-based evidence cues are displayed; credentials are not independently verified. |
-| Explanations | Verified | Ranking explanations include similarity estimate and detected indicators. |
+| Explanations | Verified | Ranking explanations include similarity estimates and detected indicators; profiles without professional-context evidence receive an insufficient-information explanation and no numeric score. |
 | CSV export | Verified in live app | User downloaded and inspected the CSV from the deployed synthetic-fixture workflow. CSV formula-injection sanitisation is implemented and tested. |
 | JSON export | Verified in live app | User downloaded and inspected the JSON; it includes five posts, five synthetic commenters and collection notes for the fixture. |
-| Automated tests | Verified | Latest reported test run after security changes: 36 passed. |
+| Automated tests | Verified | Latest user-reported test run after profile-evidence scoring fix: 38 passed in 11.04 seconds. |
 | Dependency consistency | Verified | `pip check` reported no broken requirements. |
 | Python environment | Verified | Python 3.13.5 in the development environment. |
 | Streamlit application | Verified | Local app was exercised; deployed app was opened and its updated provenance/limitations section was verified by the user. |
@@ -59,7 +59,7 @@ Updated: 2026-12-04
 
 ## Verified Engineering Evidence
 
-- Latest reported automated test suite after security changes: 36 passed.
+- Latest user-reported automated test suite after profile-evidence scoring fix: 38 passed in 11.04 seconds.
 - `pip check`: no broken requirements.
 - `git diff --check`: clean at the time of the security patch.
 - Security changes committed: CSV formula sanitisation and 10 MB JSON upload validation.
