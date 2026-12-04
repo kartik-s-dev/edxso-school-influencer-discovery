@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from datetime import date, datetime, timezone
 from typing import Any
 from urllib.parse import urlsplit
@@ -159,6 +160,35 @@ def validate_records(posts, commenters):
         _validate_url(_clean(commenter["profile_url"]), "Commenter profile_url")
 
 
+def _headline_role_organisation(c):
+    """Fill blank role/organisation only when explicitly stated in supplied headline text."""
+    role = _clean(c.get("role") or c.get("current_role"))
+    organisation = _clean(c.get("organisation"))
+    headline = _clean(c.get("headline"))
+    if not headline:
+        return role, organisation
+
+    # First headline segment is a title; do not infer a company from sector terms.
+    first_segment = re.split(r"[|!]", headline, maxsplit=1)[0].split(",", 1)[0].strip()
+    if not role and first_segment and first_segment != "...":
+        role = first_segment
+
+    # Organisation only when the headline explicitly names one.
+    if not organisation:
+        explicit = re.search(r"(?:at[ ]+|@[ ]*)([^|,;]+)", headline, flags=re.IGNORECASE)
+        if explicit:
+            candidate = explicit.group(1).strip().rstrip(".")
+            if candidate and candidate != "...":
+                organisation = candidate
+        elif "," in headline:
+            candidate = headline.split(",", 1)[1].split("|", 1)[0].strip()
+            if candidate and candidate != "..." and not candidate.lower().startswith(
+                ("bpo operations", "strategic partnerships", "edtech", "education", "school ")
+            ):
+                organisation = candidate
+    return role, organisation
+
+
 def _profile_text(c):
     # Use professional evidence, not names or location, for persona similarity.
     return " ".join(_clean(c.get(k)) for k in ("headline", "role", "organisation", "comment_text", "bio")).strip()
@@ -247,52 +277,55 @@ def analyse_and_rank(phrase, posts, commenters, encoder=None):
         else:
             phrase_relevance = 0.0
         headline_comment = " ".join((_clean(c.get("headline")), comment_text)).lower()
-        all_evidence = " ".join((headline_comment, _clean(c.get("role")), _clean(c.get("organisation")))).lower()
+        parsed_role, parsed_organisation = _headline_role_organisation(c)
+        all_evidence = " ".join((headline_comment, parsed_role, parsed_organisation)).lower()
         education_evidence = any(cue in headline_comment for cue in education_cues)
         school_link_evidence = any(cue in all_evidence for cue in school_link_cues)
         vendor_context = any(cue in all_evidence for cue in vendor_cues)
+        similarity_above_threshold = best_sim > low_match_threshold
+        role_or_organisation_present = bool(parsed_role or parsed_organisation)
+        confidence_evidence_count = sum((similarity_above_threshold, education_evidence, role_or_organisation_present))
+        confidence = "high" if confidence_evidence_count == 3 else "medium" if confidence_evidence_count in (1, 2) else "low"
         similarity_score = float(np.clip((best_sim - 0.10) / (0.60 - 0.10), 0.0, 1.0)) * 100.0
-        activity_bonus = min(10.0, 10.0 * activity_norm[i]) if best_sim > low_match_threshold else 0.0
+        activity_bonus = min(10.0, 10.0 * activity_norm[i]) if similarity_above_threshold else 0.0
         raw_components.append(min(100.0, similarity_score + activity_bonus))
+        evidence = " | ".join(x for x in (_clean(c.get("headline")), comment_text) if x) or "No headline or comment supplied"
         if best_sim < low_match_threshold:
-            persona, indicator, confidence = "none", "none", "low"
+            persona, indicator = "none", "none"
             explanation = "Low match: no clear education link found in headline or comment."
         elif vendor_context:
             persona = "multi-school professional" if school_link_evidence else "none"
             indicator = PERSONA_TO_INDICATOR.get(persona, "none")
-            strong = best_sim >= strong_similarity_threshold
-            confidence = "high" if strong and education_evidence else "medium" if strong or education_evidence else "low"
-            explanation = (
-                f"{_clean(c.get('role')) or 'Role not supplied'} at "
-                f"{_clean(c.get('organisation')) or 'organisation not supplied'}. "
-                "Vendor/BPO/marketing context is not classified as school ownership, principal, director or trustee."
-            )
+            if any(cue in all_evidence for cue in ("bpo", "edtech", "service provider", "vendor", "agency")):
+                explanation = f"Service provider to schools (evidence: {evidence}). Not a school decision-maker; lower priority."
+            else:
+                explanation = f"Vendor/marketing profile (evidence: {evidence}). Not a school decision-maker; lower priority."
         else:
             persona = persona_names[best_idx]
             indicator = PERSONA_TO_INDICATOR.get(persona, "none")
-            strong = best_sim >= strong_similarity_threshold
-            confidence = "high" if strong and education_evidence else "medium" if strong or education_evidence else "low"
-            evidence = _clean(c.get("headline")) or comment_text or " ".join(
-                x for x in (_clean(c.get("role")), _clean(c.get("organisation"))) if x
-            )
             explanation = (
-                f"{_clean(c.get('role')) or 'Role not supplied'} at "
-                f"{_clean(c.get('organisation')) or 'organisation not supplied'}. "
+                f"{parsed_role or 'Role not supplied'} at "
+                f"{parsed_organisation or 'organisation not supplied'}. "
                 f"Matches {persona} because supplied evidence states: \"{evidence}\". "
                 f"Commented on {len(c['commented_on'])} post(s)."
             )
-        classifications.append((persona, indicator, confidence, best_sim, phrase_relevance, explanation))
+        classifications.append((persona, indicator, confidence, best_sim, phrase_relevance, explanation, vendor_context, parsed_role, parsed_organisation))
     final_scores = raw_components
     if len(commenters) >= 30 and raw_components and max(raw_components) > min(raw_components):
         final_scores = _minmax(raw_components)
-    final_scores = [max(0.1, score) if classifications[i][0] != "none" else 0.0 for i, score in enumerate(final_scores)]
+    final_scores = [
+        min(40.0, max(0.1, score)) if classifications[i][6] and classifications[i][0] != "none"
+        else max(0.1, score) if classifications[i][0] != "none"
+        else 0.0
+        for i, score in enumerate(final_scores)
+    ]
     ranked = []
     for i, c in enumerate(commenters):
-        persona, indicator, confidence, persona_sim, phrase_sim, explanation = classifications[i]
+        persona, indicator, confidence, persona_sim, phrase_sim, explanation, vendor_context, parsed_role, parsed_organisation = classifications[i]
         ranked.append({
             "name": _clean(c.get("name")), "profile_url": _clean(c.get("profile_url")),
-            "headline": _clean(c.get("headline")), "current_role": _clean(c.get("role")),
-            "organisation": _clean(c.get("organisation")), "location": _clean(c.get("location")),
+            "headline": _clean(c.get("headline")), "current_role": parsed_role,
+            "organisation": parsed_organisation, "location": _clean(c.get("location")),
             "persona": persona, "school_ecosystem_indicators": indicator,
             "persona_confidence": confidence, "persona_similarity": round(persona_sim, 4),
             "phrase_relevance": round(phrase_sim, 4), "activity_count": len(c["commented_on"]),
