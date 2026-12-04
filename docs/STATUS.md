@@ -4,9 +4,10 @@ Updated: 2026-12-04
 
 ## Latest verified evidence
 
-- User-reported automated tests: 38 passed in 2.63 seconds after pulling commit 192f5a5.
-- git diff --check returned no errors in the same local verification sequence.
-- git status --short was blank in that sequence, indicating a clean working tree at that time.
+- User-reported automated tests: 38 passed in 3.19 seconds after pulling commit a2c1230.
+- `pip check` reported no broken requirements.
+- `git diff --check` returned no errors.
+- `git status --short` was blank after the pull, indicating a clean working tree.
 - Deployed synthetic-fixture CSV was downloaded and parsed with PowerShell: 5 rows and 10 columns. All five rows contained an explanation and post traceability.
 - Deployed synthetic-fixture JSON was downloaded and parsed as UTF-8: phrase K12 B2B Sales, 5 posts, 5 commenters. All five commenters had profile URLs and traceability URLs matching the supplied post URLs.
 - PowerShell initially displayed the em dash incorrectly; after setting the console to UTF-8, the source label displayed correctly. No application-code encoding change was required.
@@ -27,7 +28,7 @@ Updated: 2026-12-04
 | Explanations | Verified | Similarity estimates and indicators are explained; profiles without professional-context evidence receive no numeric score. |
 | CSV export | Verified in live app | Downloaded file parsed and structurally checked as above. |
 | JSON export | Verified in live app | Downloaded file parsed and structurally checked as above. |
-| Automated tests | Verified | 38 passed in 2.63 seconds, user-reported. |
+| Automated tests | Verified | 38 passed in 3.19 seconds, user-reported. |
 | Upload validation | Verified in code/tests | JSON upload is capped at 10 MB. |
 | CSV formula safety | Verified in code/tests | Formula-like untrusted text is neutralised. |
 | Local setup instructions | Present | README documents Windows PowerShell setup. |
@@ -45,18 +46,40 @@ Updated: 2026-12-04
 - The app cannot establish that supplied posts are the five most recent or that commenter lists are complete.
 - User-supplied data authorisation and completeness are not independently verified.
 
-## Remaining work
+## Provider feasibility decision (2026-12-04)
 
-1. Record the 5–10 minute demo; the script exists, but a screen recording has not been confirmed.
-2. Run a clean-environment setup and acceptance test from the exact final repository commit.
-3. Confirm the deployed Streamlit app corresponds to the final repository commit.
-4. Review documentation after the final local acceptance test.
-5. Submit the repository, deployed URL, demo recording and technical note.
+A current documentation review does not identify a provider that can be safely integrated into this assignment's complete end-to-end workflow on the evidence available.
+
+- **LinkedIn official Marketing API:** LinkedIn's current restricted-use guidance says member data and activity must not be used for sales/marketing prospect identification or lead creation, and member data cannot be exported from the application. That conflicts with this assignment's commenter discovery, ranking and CSV/JSON prospect export purpose. Do not build this workflow on the assumption that a personal developer account or ordinary API access permits it.
+- **Nexscope:** Its keyword-search endpoint finds public posts through Google indexing, so results are best-effort rather than complete LinkedIn-native search. Its documented post endpoint exposes only the public comment preview and has no comment pagination. It therefore cannot satisfy the requirement to retrieve all commenters.
+- **Woodpecker:** Its documented collection endpoint accepts already-known post URLs and collects commenter profile URLs/comment text asynchronously. However, its documentation says the resulting lists are available in the Woodpecker app and are not exposed as a separate public API resource. Phrase-based post discovery is not documented, and complete-comment coverage is not guaranteed in the reviewed docs. It is not currently a usable end-to-end API connector for this app.
+- **Bright Data:** Its LinkedIn collection marketing advertises proxy rotation and CAPTCHA/anti-bot bypass. This project will not implement a workflow that relies on bypassing platform anti-bot or access controls.
+
+**Decision:** No provider integration is approved at this stage. This is a documented feasibility/permission blocker, not a coding task that can responsibly be completed by guessing or bypassing controls. Continue the working authorised-JSON/manual-input workflow. Reconsider a provider only after written evidence confirms lawful collection, permitted use/export for this purpose, all-commenter pagination/completeness, post discovery, API result access, traceability, retention/deletion terms, pricing and rate limits.
+
+Sources reviewed:
+- LinkedIn restricted uses: https://learn.microsoft.com/en-us/linkedin/marketing/restricted-use-cases
+- LinkedIn Marketing API terms: https://www.linkedin.com/legal/l/marketing-api-terms
+- Nexscope post search: https://www.nexscope.ai/api-docs/social-linkedin-search-posts
+- Nexscope post/comments: https://www.nexscope.ai/api-docs/social-linkedin-post
+- Woodpecker collection API: https://developers.woodpecker.co/docs/linkedin/collecting-profiles/post-collect-profiles/
+- Woodpecker collection overview: https://developers.woodpecker.co/docs/linkedin/overview/
+- Bright Data LinkedIn collection: https://brightdata.com/solutions/data-collection/linkedin
+
+## Remaining work — correct execution order
+
+1. **Live data integration feasibility:** assessed above. No compliant end-to-end provider is currently approved; keep this blocked unless written provider evidence and user-authorised credentials become available. Do not claim live discovery is implemented.
+2. **Live LinkedIn phrase-based post discovery:** not implemented; blocked on an approved data source/provider.
+3. **Live commenter retrieval and all-commenter coverage:** not implemented; blocked on an approved source that documents complete retrieval and API access.
+4. Run a clean-environment installation and acceptance test from the exact final repository commit.
+5. Verify the deployed Streamlit app corresponds to the final repository commit.
+6. Review and finalise the submission package (repository, deployed URL, README, technical note, limitations and setup instructions).
+7. Record the 5–10 minute demo **last**, after the preceding checks are complete. The recording must clearly identify synthetic/manual data and must not imply live LinkedIn retrieval.
 
 ## Honest completion statement
 
-The Streamlit MVP, supplied-data processing workflow, embedding-based ranking, traceable CSV/JSON exports, provenance disclosures, upload-size validation, CSV formula sanitisation, automated tests and core documentation are implemented. The deployed demonstration uses synthetic test data. Live LinkedIn phrase-based discovery and live comment retrieval are not implemented; the project must not be represented as a fully automated live LinkedIn discovery system.
+The Streamlit MVP, supplied-data processing workflow, embedding-based ranking, traceable CSV/JSON exports, provenance disclosures, upload-size validation, CSV formula sanitisation, automated tests and core documentation are implemented. The deployed demonstration uses synthetic test data. Live LinkedIn phrase-based discovery and live comment retrieval are not implemented. The provider review found no currently verified end-to-end integration that can be responsibly enabled for this prospecting/export use case. The project must not be represented as a fully automated live LinkedIn discovery system.
 
 ## Third-party provider assessment
 
-No provider is currently approved or integrated. Nexscope's documented comment preview is not a complete paginated commenter list; Woodpecker's documented collection starts from known post URLs and does not document phrase-based discovery; Bright Data's advertised CAPTCHA/anti-bot bypass approach is not selected. Retain authorised JSON ingestion unless a provider supplies written evidence for lawful collection, permitted use, complete commenter pagination, traceability, retention/deletion and API access. See TECHNICAL_NOTE.md, section 11.
+See the Provider feasibility decision above and TECHNICAL_NOTE.md, section 11. No provider is currently approved or integrated.
