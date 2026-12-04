@@ -40,8 +40,8 @@ with st.sidebar:
     st.caption("EDUCATION ECOSYSTEM INTELLIGENCE")
     st.divider()
     st.markdown("**DATA SOURCE**")
-    source = st.radio("Dataset", ["Upload JSON dataset", "Synthetic test dataset (development only)"], label_visibility="collapsed")
-    upload = st.file_uploader("Upload five-post JSON", type=["json"], max_upload_size=10) if source.startswith("Upload") else None
+    source = st.radio("Dataset", ["Bundled user-supplied manual dataset", "Upload JSON dataset", "Synthetic test dataset (development only)"], label_visibility="collapsed")
+    upload = st.file_uploader("Upload five-post JSON", type=["json"], max_upload_size=10) if source == "Upload JSON dataset" else None
     st.divider()
     st.caption("No live LinkedIn search, scraping or login automation.")
 
@@ -50,13 +50,13 @@ st.markdown("<div class='hero'><div class='eyebrow'>AI-powered school ecosystem 
 st.warning("DATA ACCESS NOTICE — This MVP analyses supplied JSON only; it does not discover LinkedIn posts or retrieve comments live. Uploaded records and completeness are not independently verified. Synthetic records are development-only and must not be presented as real LinkedIn data.")
 
 phrase = st.text_input("SEARCH INTENT", "K12 B2B Sales")
-if source.startswith("Upload") and upload is None:
+if source == "Upload JSON dataset" and upload is None:
     st.info("Upload a JSON file containing exactly five posts. Follow docs/DATA_SCHEMA.md.")
     st.stop()
 try:
-    payload = upload.getvalue() if upload is not None else (ROOT / "data" / "sample_dataset.json").read_bytes()
+    payload = upload.getvalue() if upload is not None else (ROOT / "data" / ("user_supplied_manual_data.json" if source == "Bundled user-supplied manual dataset" else "sample_dataset.json")).read_bytes()
     raw = json.loads(payload.decode("utf-8-sig"))
-    source_label = "USER-UPLOADED JSON — source, authenticity, authorisation and completeness not independently verified" if upload else "SYNTHETIC TEST DATA — fictional development fixture; not genuine LinkedIn data"
+    source_label = ("USER-UPLOADED JSON — source, authenticity, authorisation and completeness not independently verified" if upload else "USER-SUPPLIED MANUAL DATA — manually supplied records; completeness and authenticity not independently verified" if source == "Bundled user-supplied manual dataset" else "SYNTHETIC TEST DATA — fictional development fixture; not genuine LinkedIn data")
     # Warn about empty comment arrays and incomplete commenter identity before normalisation.
     for i, post in enumerate(raw.get("posts", []), 1):
         comments = post.get("commenters", []) if isinstance(post, dict) else []
@@ -113,7 +113,7 @@ st.dataframe(pd.DataFrame(table_rows), use_container_width=True, hide_index=True
     "Profile link": st.column_config.LinkColumn("Profile link", display_text="Open profile"),
     "Score": st.column_config.ProgressColumn("Score", min_value=0, max_value=100, format="%.1f"),
 })
-st.caption("Scores use an absolute 0–100 estimate for datasets under 30 profiles; they are not probabilities or verified credentials.")
+st.caption("Scores map raw persona similarity from 0.10–0.60 to 0–100 for datasets under 30 profiles; min-max scaling is used only at 30+ profiles. A capped activity bonus (up to 10 points) applies only above the 0.22 persona-match threshold. Scores are estimates, not probabilities or verified credentials.")
 
 st.markdown("### Profile detail")
 if ranked:
