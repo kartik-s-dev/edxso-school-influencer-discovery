@@ -396,7 +396,7 @@ def test_confidence_high_requires_similarity_education_and_role_or_organisation(
     posts = _single_post()
     people = [
         {"name":"Complete evidence","profile_url":"https://example.com/complete","headline":"School consultant","role":"Consultant","organisation":"Advisory Co","comment_text":"","commented_on":[posts[0]["post_url"]]},
-        {"name":"Missing role and organisation","profile_url":"https://example.com/missing-role","headline":"School specialist","comment_text":"","commented_on":[posts[0]["post_url"]]},
+        {"name":"Missing role and organisation","profile_url":"https://example.com/missing-role","headline":"","comment_text":"School specialist","commented_on":[posts[0]["post_url"]]},
         {"name":"No education cue","profile_url":"https://example.com/no-education","headline":"Commercial consultant","role":"Consultant","organisation":"Advisory Co","comment_text":"","commented_on":[posts[0]["post_url"]]},
     ]
     ranked, _ = analyse_and_rank("K12 B2B Sales", posts, people, encoder=MarkerEncoder())
