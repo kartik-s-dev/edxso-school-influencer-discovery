@@ -26,6 +26,10 @@ python -m pytest -q
 streamlit run app.py
 ```
 
+## Final-round requirement status
+
+The current implementation is a supplied-data analysis MVP. It does not perform live LinkedIn phrase-based post discovery or retrieve comments from LinkedIn. The bundled synthetic fixture is for software testing only. The separate manually supplied dataset is incomplete and its source/authorisation are not independently verified. Therefore this version does not meet the additional final-round requirement to scrape and work with real LinkedIn data. Do not describe it as a live LinkedIn scraper or claim complete commenter extraction. A live connector remains blocked until an authorised provider/API and its permitted use, coverage, pagination, export rights and credentials are established.
+
 ## 1. Architecture
 
 The MVP uses a local Streamlit application and a Python discovery module.
