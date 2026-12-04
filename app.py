@@ -73,9 +73,19 @@ with st.sidebar:
     st.caption("Responsible data access")
     st.caption("No live LinkedIn search, scraping or login automation.")
 
+header_left, header_right = st.columns([3, 1], vertical_alignment="center")
+with header_left:
+    st.markdown("### ◈ SCHOOLINTEL")
+    st.caption("/ DISCOVERY WORKSPACE")
+with header_right:
+    st.markdown("<div style='text-align:right;color:#8da0b8;font-size:.8rem'>● LOCAL ANALYSIS　　⌘　　⚙</div>", unsafe_allow_html=True)
+
 st.markdown("""
-<div class="topline"><div><span style="color:#52d9ee;font-weight:800">◈</span> <span class="brand">SCHOOLINTEL</span><span class="muted">　/　DISCOVERY WORKSPACE</span></div><div class="muted">● LOCAL ANALYSIS　　⌘　　⚙</div></div>
-<div class="hero"><div class="eyebrow">AI-powered school ecosystem intelligence</div><h1>Map the people behind school networks.</h1><div class="muted">Explore supplied post and commenter data, inspect semantic relevance, and export traceable results.</div></div>
+<div class="hero">
+  <div class="eyebrow">AI-powered school ecosystem intelligence</div>
+  <h1>Map the people behind school networks.</h1>
+  <div class="muted">Explore supplied post and commenter data, inspect semantic relevance, and export traceable results.</div>
+</div>
 """, unsafe_allow_html=True)
 
 st.warning("DATA ACCESS NOTICE — This MVP analyses supplied JSON only; it does not discover LinkedIn posts or retrieve comments live. Uploaded records and completeness are not independently verified. Synthetic records are development-only and must not be presented as real LinkedIn data.")
